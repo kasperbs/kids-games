@@ -2,40 +2,26 @@
 // of the same animal stay face up.
 
 import { animals, memory } from '../data.js';
-import { animalArt, room, star, SIZE, TOP, CHIN } from '../art.js';
+import { cardBack, headCard, room, CARD, SIZE } from '../art.js';
 import { chime, tick } from '../sound.js';
 import { shuffle } from '../util.js';
 
-const W = 300;      // a card's width and height, in scene units
-const H = 350;
+const [W, H] = CARD;
 const GAP = 50;     // the space between cards
 const ROOM = 1640;  // the widest a row of cards may be; longer rows are shrunk to fit
-const HEAD = 1.3;   // how much bigger the animal's head is than it is drawn
 const LOOK = 1500;  // how long two different cards stay face up, in milliseconds
-
-const paper = (fill, line) =>
-  `<rect x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="30" fill="${fill}" stroke="${line}" stroke-width="6"/>`;
-
-const backSide =
-  paper('#ff9f43', '#d97a1f') +
-  `<rect x="${-W / 2 + 22}" y="${-H / 2 + 22}" width="${W - 44}" height="${H - 44}" rx="16" fill="none" stroke="#ffd9a8" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>` +
-  `<path d="${star}" transform="scale(5)" fill="#fff5e8"/>`;
-
-// The head sits in the middle of the card, whatever the length of the ears.
-const faceSide = (id) =>
-  paper('#ffffff', '#e3dccd') +
-  `<g transform="translate(0 ${(-HEAD * (TOP[id] + CHIN)) / 2}) scale(${HEAD})">${animalArt[id](false)}</g>`;
 
 export default {
   name: 'Vendespil',
 
   tile: () =>
     `<svg viewBox="0 0 420 420"><rect width="420" height="420" fill="#bfe6e0"/>` +
-    `<g transform="translate(150 225) rotate(-9) scale(.6)">${backSide}</g>` +
-    `<g transform="translate(270 200) rotate(7) scale(.6)">${faceSide('kat')}</g></svg>`,
+    `<g transform="translate(150 225) rotate(-9) scale(.6)">${cardBack()}</g>` +
+    `<g transform="translate(270 200) rotate(7) scale(.6)">${headCard('kat')}</g></svg>`,
 
   play(s) {
     const { svg } = s;
+    const rounds = memory.levels[s.level];
     svg.innerHTML = room('#bfe6e0', '#a9d9d2', 640) + `<g class="table"></g>`;
     const table = svg.querySelector('.table');
 
@@ -46,7 +32,7 @@ export default {
     let pairsLeft;
 
     function deal() {
-      const pairs = memory.rounds[round];
+      const pairs = rounds[round];
       const picks = shuffle(animals.map((animal) => animal.id)).slice(0, pairs);
       const order = shuffle([...picks, ...picks]);
       // Two rows, laid out around the middle of the scene and shrunk if the rows are too long.
@@ -60,7 +46,7 @@ export default {
       }));
       table.innerHTML = cards.map((card, i) =>
         `<g class="card" data-card="${i}" data-animal="${card.id}" transform="translate(${card.x} ${card.y}) scale(${fit})">` +
-        `<g class="flip dealt" style="--i:${i}"><g class="side-back">${backSide}</g><g class="side-face">${faceSide(card.id)}</g></g></g>`).join('');
+        `<g class="flip dealt" style="--i:${i}"><g class="side-back">${cardBack()}</g><g class="side-face">${headCard(card.id)}</g></g></g>`).join('');
       cards.forEach((card, i) => { card.el = table.children[i]; });
       turned = [];
       locked = false;
@@ -114,7 +100,7 @@ export default {
       table.classList.add('gone');
       await s.sleep(450);
       round++;
-      if (round === memory.rounds.length) return s.finale('vend-slut');
+      if (round === rounds.length) return s.finale('vend-slut');
       await s.say('vend-flere');
       table.classList.remove('gone');
       deal();

@@ -88,7 +88,7 @@ body {
 }
 
 .pad { fill: transparent; }
-.spot, .pad, .card, .shade, .mover { cursor: pointer; }
+.spot, .pad, .card, .shade, .mover, .choice, .piece { cursor: pointer; }
 .over { pointer-events: none; }
 
 /* Things that pop in one after another, and fade out together. */
@@ -97,7 +97,8 @@ body {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
-.table, .wall, .floor { transition: opacity .4s; }
+.table, .wall, .floor, .board, .pieces, .field, .row { transition: opacity .4s; }
+.bounce { animation: hop .5s ease-in-out; }
 .gone { opacity: 0; }
 
 /* ---------- vendespil ---------- */
@@ -112,9 +113,31 @@ body {
 .side-face, .card.up .side-back { display: none; }
 .card.up .side-face { display: inline; }
 
-/* ---------- skyggespil ---------- */
+/* ---------- skyggespil and puslespil: things that are dragged ---------- */
 
-.mover.glide { transition: transform .35s cubic-bezier(.3, 1.3, .6, 1); }
+.mover.glide, .piece.glide { transition: transform .35s cubic-bezier(.3, 1.3, .6, 1); }
+
+.piece .dealt {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.frame { fill: #fff; }
+.cell {
+  fill: none;
+  stroke: #b9a9d9;
+  stroke-width: 3;
+  stroke-dasharray: 12 12;
+}
+.edge {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+}
+.piece.placed .edge { stroke-opacity: .55; }
+
+/* ---------- hvem mangler ---------- */
+
+.drape { transition: transform .7s ease-in-out; }
 
 /* ---------- celebrations ---------- */
 
@@ -150,12 +173,14 @@ body {
   position: fixed;
   inset: 0;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-content: center;
   justify-content: center;
-  gap: 4vw;
+  gap: 3.5vmin 3vw;
+  padding: 0 max(4vw, env(safe-area-inset-left));
 }
 .tile {
-  width: min(27vw, 66vh);
+  width: min(19vw, 38vh);
   aspect-ratio: 1;
   padding: 0;
   border: 1vmin solid #fff;
@@ -166,13 +191,42 @@ body {
   cursor: pointer;
   animation: bob 3s ease-in-out infinite;
 }
-.tile:nth-child(2) { animation-delay: -1s; }
-.tile:nth-child(3) { animation-delay: -2s; }
+.tile:nth-child(3n + 2) { animation-delay: -1s; }
+.tile:nth-child(3n) { animation-delay: -2s; }
 .tile:active { scale: .96; }
 .tile svg { display: block; width: 100%; height: 100%; }
 @keyframes bob {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -1.2vmin; }
+}
+
+/* ---------- the stars: how hard the game should be ---------- */
+
+#levels {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5vw;
+}
+.level {
+  width: min(24vw, 52vh);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1vmin solid #fff;
+  border-radius: 50%;
+  background: #fff8e6;
+  box-shadow: 0 1.6vmin 0 #d9d2c4, 0 3vmin 5vmin rgba(0, 0, 0, .18);
+  cursor: pointer;
+}
+.level:active { scale: .96; }
+.level svg { display: block; width: 100%; height: 100%; }
+.level path {
+  fill: #ffd95a;
+  stroke: #f2b632;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 
 /* ---------- the round buttons: home and play again ---------- */

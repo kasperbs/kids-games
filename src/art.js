@@ -8,6 +8,8 @@ export const SIZE = [2000, 920];
 export const SCALE = 1.3;
 
 const INK = '#2b2118';
+const STAR = 'M0 -16 L4.7 -6.5 L15.2 -4.9 L7.6 2.5 L9.4 12.9 L0 8 L-9.4 12.9 L-7.6 2.5 L-15.2 -4.9 L-4.7 -6.5 Z';
+export const star = STAR;
 const PINK = '#f7b9c6';
 
 const both = (s) => `${s}<g transform="scale(-1,1)">${s}</g>`;
@@ -117,6 +119,9 @@ export const silhouette = (id) => animalArt[id]()
 // How far down the face a hiding animal shows: this point of the animal sits
 // on the top edge of its cover, so the ears and eyes peek over.
 export const PEEK = { kat: 8, hund: 6, kanin: 8, mus: 8, raev: 2, fro: -22 };
+
+// The same for an animal that ducks, so only its ears show.
+export const EARS = { kat: -44, hund: -30, kanin: -66, mus: -50, raev: -48, fro: -40 };
 
 // Where each hiding spot is. Listed back row first: that is the drawing order.
 // Each spot is drawn in its own coordinates and then moved into the scene:
@@ -279,4 +284,74 @@ export function garden() {
     backdrop + decor + pads + places;
 }
 
-export const star = 'M0 -16 L4.7 -6.5 L15.2 -4.9 L7.6 2.5 L9.4 12.9 L0 8 L-9.4 12.9 L-7.6 2.5 L-15.2 -4.9 L-4.7 -6.5 Z';
+// ---------- cards ----------
+
+// A card's width and height. Cards are drawn around their middle.
+export const CARD = [300, 350];
+const [CW, CH] = CARD;
+const INKY = '#4a4458';
+
+const paper = (fill, edge, more = '') =>
+  `<rect x="${-CW / 2}" y="${-CH / 2}" width="${CW}" height="${CH}" rx="30" fill="${fill}" stroke="${edge}" stroke-width="6" ${more}/>`;
+
+const letter = (text, y, size) =>
+  `<text x="0" y="${y}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${INKY}">${text}</text>`;
+
+// The back of a playing card.
+export const cardBack = () =>
+  paper('#ff9f43', '#d97a1f') +
+  `<rect x="${-CW / 2 + 22}" y="${-CH / 2 + 22}" width="${CW - 44}" height="${CH - 44}" rx="16" fill="none" stroke="#ffd9a8" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round"/>` +
+  `<path d="${STAR}" transform="scale(5)" fill="#fff5e8"/>`;
+
+// A card with an animal's head. The head sits in the middle, whatever the length of the ears.
+export const headCard = (id) =>
+  paper('#ffffff', '#e3dccd') +
+  `<g transform="translate(0 ${-0.65 * (TOP[id] + CHIN)}) scale(1.3)">${animalArt[id](false)}</g>`;
+
+// A card with a number, and as many dots as the number.
+export const numberCard = (n) => {
+  const perRow = n > 5 ? Math.ceil(n / 2) : n;
+  const dots = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = row === 0 ? perRow : n - perRow;
+    return `<circle cx="${((i % perRow) - (inRow - 1) / 2) * 44}" cy="${96 + row * 42}" r="15" fill="#ff9f43"/>`;
+  }).join('');
+  return paper('#ffffff', '#e3dccd') + letter(n, 40, 200) + dots;
+};
+
+// An empty card with a question mark: something belongs here.
+export const blankCard = () =>
+  paper('#fff8e6', '#d9b36a', 'stroke-dasharray="18 14"') + letter('?', 70, 210);
+
+// ---------- the jigsaw picture ----------
+
+// The side of the square picture that the jigsaw is cut from.
+export const PICTURE = 660;
+
+// An animal standing in the garden, drawn from (0,0) to (PICTURE, PICTURE).
+export const picture = (id) =>
+  `<rect width="${PICTURE}" height="${PICTURE}" fill="#c9ecff"/>` +
+  `<circle cx="560" cy="100" r="92" fill="#ffe27a" opacity=".4"/><circle cx="560" cy="100" r="62" fill="#ffd95a"/>` +
+  `<ellipse cx="130" cy="120" rx="90" ry="34" fill="#fff"/><ellipse cx="96" cy="98" rx="46" ry="32" fill="#fff"/><ellipse cx="154" cy="90" rx="56" ry="40" fill="#fff"/>` +
+  `<ellipse cx="${PICTURE / 2}" cy="520" rx="${PICTURE / 2}" ry="130" fill="#a9dd8f"/>` +
+  `<rect y="470" width="${PICTURE}" height="${PICTURE - 470}" fill="#8fd16f"/>` +
+  // A butterfly, a bird and a small cloud, so that no two pieces of sky look the same.
+  `<g transform="translate(72 262) rotate(-18)"><ellipse cx="-13" cy="-6" rx="15" ry="20" fill="#ff8fb3"/><ellipse cx="13" cy="-6" rx="15" ry="20" fill="#ff8fb3"/>` +
+  `<ellipse cx="-9" cy="14" rx="9" ry="11" fill="#ffb54d"/><ellipse cx="9" cy="14" rx="9" ry="11" fill="#ffb54d"/><rect x="-3" y="-16" width="6" height="36" rx="3" fill="${INK}"/></g>` +
+  line('M560 262 q14 -18 28 0 q14 -18 28 0', INK, 5) +
+  `<ellipse cx="250" cy="62" rx="52" ry="20" fill="#fff"/><ellipse cx="262" cy="46" rx="30" ry="22" fill="#fff"/>` +
+  flower(80, 560, '#ff8fb3') + flower(590, 540, '#ffffff') + flower(520, 600, '#ffb54d') + flower(160, 610, '#b79cf0') +
+  tuft(250, 640) + tuft(430, 645) + tuft(40, 500) + tuft(620, 640) +
+  `<ellipse cx="330" cy="612" rx="130" ry="16" fill="#3d7a2c" opacity=".25"/>` +
+  `<g transform="translate(330 300) scale(1.75)">${animalArt[id]()}</g>`;
+
+// ---------- the curtain ----------
+
+// A stage curtain that hangs from (0,0) and covers a width and a height.
+export const curtain = (width, height) =>
+  `<rect x="0" y="${-height}" width="${width}" height="${height * 2 - 50}" fill="#d9534f"/>` +
+  Array.from({ length: Math.ceil(width / 140) }, (_, i) =>
+    `<rect x="${i * 140 + 90}" y="${-height}" width="50" height="${height * 2 - 50}" fill="#c2423f"/>` +
+    `<circle cx="${i * 140 + 70}" cy="${height - 50}" r="70" fill="#d9534f"/>`).join('') +
+  `<rect x="0" y="${height - 70}" width="${width}" height="14" fill="#ffd95a"/>`;
+

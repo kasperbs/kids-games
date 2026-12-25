@@ -2,7 +2,7 @@
 // the voice asks for them one at a time.
 
 import { animals, hideSeek } from '../data.js';
-import { garden, animalArt, peekPicture, spotGeo, toScene, PEEK } from '../art.js';
+import { garden, animalArt, peekPicture, spotGeo, toScene, PEEK, EARS } from '../art.js';
 import { bop, chime } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
@@ -19,6 +19,7 @@ export default {
 
   play(s) {
     const { svg } = s;
+    const rounds = hideSeek.levels[s.level];
     svg.innerHTML = garden();
 
     const spotEl = (id) => svg.querySelector(`.spot[data-spot="${id}"]`);
@@ -32,14 +33,16 @@ export default {
     }
 
     // Where an animal's head is: 'away' (gone), 'hidden' (peeking) or 'found'.
+    // In a round with earsOnly the hidden animals duck lower.
     function pose(spotId, animalId, where) {
       const geo = spotGeo[spotId];
+      const duck = rounds[round].earsOnly;
       if (geo.side) {
         if (where === 'found') return [geo.edge + 100, geo.y, 0];
-        return [geo.edge - (where === 'away' ? 70 : 2), geo.y, 10];
+        return [geo.edge - (where === 'away' ? 70 : duck ? 42 : 2), geo.y, 10];
       }
       if (where === 'found') return [geo.x, geo.edge - 78, 0];
-      return [geo.x, geo.edge - PEEK[animalId] + (where === 'away' ? 70 : 0), 0];
+      return [geo.x, geo.edge - (duck ? EARS : PEEK)[animalId] + (where === 'away' ? 70 : 0), 0];
     }
 
     function place(spotId, animalId, where) {
@@ -55,7 +58,6 @@ export default {
       for (const part of spotEl(spotId).querySelectorAll('.back, .cover')) replay(part, 'wobble');
     }
 
-    let deck;          // animals that have not hidden yet in this game
     let round = 0;     // index into the rounds
     let hiding;        // spot id -> { animal, found }
     let queue;         // animals still to be asked for in this round
@@ -66,7 +68,7 @@ export default {
 
     async function startRound() {
       asking = false;
-      const picks = deck.splice(0, hideSeek.rounds[round]);
+      const picks = shuffle(animals.map((animal) => animal.id)).slice(0, rounds[round].hide);
       const places = shuffle(hideSeek.spots.map((spot) => spot.id)).slice(0, picks.length);
       hiding = new Map();
       picks.forEach((animal, i) => {
@@ -138,7 +140,7 @@ export default {
       for (const [spot, { animal }] of hiding) place(spot, animal, 'away');
       await s.sleep(650);
       round++;
-      if (round === hideSeek.rounds.length) return s.finale('gem-slut');
+      if (round === rounds.length) return s.finale('gem-slut');
       await s.say('gem-igen');
       startRound();
     }
@@ -149,7 +151,6 @@ export default {
     });
 
     (async () => {
-      deck = shuffle(animals.map((animal) => animal.id));
       await s.sleep(300);
       await s.say('gem-intro');
       startRound();
