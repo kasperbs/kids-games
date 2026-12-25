@@ -3,6 +3,7 @@
 
 import { animals, shadows } from '../data.js';
 import { animalArt, silhouette, room, SIZE } from '../art.js';
+import { goHome, makeDragger, moveTo } from '../drag.js';
 import { bop, chime } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
@@ -28,29 +29,21 @@ export default {
     const floor = svg.querySelector('.floor');
 
     let round = 0;
-    let shades;         // animal id -> { x, el, filled }
+    let shades;         // the shadows: { id, el, x, y, filled }
     let queue;          // animals still to come in this round
-    let mover = null;   // the animal to place now: { id, el, x, y }
-    let drag = null;    // set while a finger holds the animal
+    let mover = null;   // the animal to place now: a thing for the dragger, with its id
     let reminder;
-
-    function moveTo(x, y) {
-      mover.x = x;
-      mover.y = y;
-      mover.el.style.transform = `translate(${x}px, ${y}px) scale(${BIG})`;
-    }
 
     function startRound() {
       const picks = shuffle(animals.map((animal) => animal.id)).slice(0, rounds[round]);
       const order = shuffle(picks);
-      shades = new Map();
-      wall.innerHTML = order.map((id, i) => {
-        const x = Math.round((SIZE[0] * (i + 1)) / (order.length + 1));
-        shades.set(id, { x, filled: false });
-        return `<g class="shade" data-animal="${id}" transform="translate(${x} ${ROW_Y}) scale(${BIG})">` +
-          `<g class="shape dealt" style="--i:${i}">${silhouette(id)}</g></g>`;
-      }).join('');
-      order.forEach((id, i) => { shades.get(id).el = wall.children[i]; });
+      shades = order.map((id, i) => ({
+        id, x: Math.round((SIZE[0] * (i + 1)) / (order.length + 1)), y: ROW_Y, filled: false,
+      }));
+      wall.innerHTML = shades.map(({ id, x, y }, i) =>
+        `<g class="shade" data-animal="${id}" transform="translate(${x} ${y}) scale(${BIG})">` +
+        `<g class="shape dealt" style="--i:${i}">${silhouette(id)}</g></g>`).join('');
+      shades.forEach((shade, i) => { shade.el = wall.children[i]; });
       queue = shuffle(picks);
       next();
     }
@@ -59,28 +52,27 @@ export default {
       const id = queue.shift();
       // The see-through circle makes the animal easy to grab.
       floor.insertAdjacentHTML('beforeend',
-        `<g class="mover glide" data-animal="${id}"><g class="animal dealt">` +
-        `<circle cy="40" r="170" fill="transparent"/>${animalArt[id]()}</g></g>`);
-      mover = { id, el: floor.lastElementChild };
-      moveTo(...START);
+        `<g class="mover glide" data-animal="${id}"><g transform="scale(${BIG})"><g class="animal dealt">` +
+        `<circle cy="40" r="170" fill="transparent"/>${animalArt[id]()}</g></g></g>`);
+      mover = { id, el: floor.lastElementChild, homeX: START[0], homeY: START[1] };
+      goHome(mover);
       if (await s.say(`skygge-${id}`)) remindLater();
     }
 
     function remindLater() {
       s.cancel(reminder);
       reminder = s.later(() => {
-        if (!mover || drag) return;
+        if (!mover || dragger.holding()) return;
         replay(mover.el.querySelector('.animal'), 'hint', ['dealt']);
         s.say(`skygge-${mover.id}`);
       }, REMIND_AFTER);
     }
 
-    // The animal is let go on, or sent to, the shadow of `shadeId`.
-    async function drop(shadeId) {
-      const shade = shades.get(shadeId);
-      if (shade.filled || shadeId !== mover.id) {
+    // The animal is let go on, or sent to, a shadow.
+    async function drop(shade) {
+      if (shade.filled || shade.id !== mover.id) {
         if (!shade.filled) { replay(shade.el.querySelector('.shape'), 'wobble', ['dealt']); bop(); }
-        moveTo(...START);
+        goHome(mover);
         s.say(`skygge-${mover.id}`).then((finished) => finished && remindLater());
         return;
       }
@@ -89,7 +81,7 @@ export default {
       const placed = mover;
       mover = null;
       shade.filled = true;
-      placed.el.style.transform = `translate(${shade.x}px, ${ROW_Y}px) scale(${BIG})`;
+      moveTo(placed, shade.x, shade.y);
       await s.sleep(350);
       s.sparkle(shade.x, ROW_Y);
       chime();
@@ -110,46 +102,18 @@ export default {
       startRound();
     }
 
-    // Where a touch is, in scene units.
-    const point = (event) => {
-      const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-      return [p.x, p.y];
-    };
-
-    s.on('pointerdown', (event) => {
-      if (!mover || drag) return;
-      if (event.target.closest('.mover') === mover.el) {
-        const [x, y] = point(event);
-        drag = { pointer: event.pointerId, dx: mover.x - x, dy: mover.y - y };
-        svg.setPointerCapture(event.pointerId);
-        mover.el.classList.remove('glide');
-        s.cancel(reminder);
-        return;
-      }
-      const shade = event.target.closest('.shade');
-      if (shade) drop(shade.dataset.animal);
+    const dragger = makeDragger(s, {
+      pick: (element) => mover && element.closest('.mover') === mover.el && mover,
+      targets: () => shades.filter((shade) => !shade.filled),
+      reach: () => NEAR,
+      drop: (_, shade) => drop(shade),
+      elsewhere(element) {
+        const el = mover && element.closest('.shade');
+        if (el) drop(shades.find((shade) => shade.el === el));
+      },
+      lifted: () => s.cancel(reminder),
+      missed: remindLater,
     });
-
-    s.on('pointermove', (event) => {
-      if (!drag || event.pointerId !== drag.pointer) return;
-      const [x, y] = point(event);
-      moveTo(x + drag.dx, y + drag.dy);
-    });
-
-    const letGo = (event) => {
-      if (!drag || event.pointerId !== drag.pointer) return;
-      drag = null;
-      mover.el.classList.add('glide');
-      let nearest = null;
-      let distance = NEAR;
-      for (const [id, shade] of shades) {
-        const d = Math.hypot(shade.x - mover.x, ROW_Y - mover.y);
-        if (!shade.filled && d < distance) { nearest = id; distance = d; }
-      }
-      if (nearest) drop(nearest); else { moveTo(...START); remindLater(); }
-    };
-    s.on('pointerup', letGo);
-    s.on('pointercancel', letGo);
 
     (async () => {
       await s.sleep(300);

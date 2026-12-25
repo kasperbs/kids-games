@@ -175,7 +175,7 @@ export default {
         return el && apples.find((thing) => thing.el === el && !thing.eaten);
       },
       targets: () => guests,
-      reach: NEAR,
+      reach: () => NEAR,
       drop: feed,
       tap: (thing) => feed(thing, hungry()[0]),
     });

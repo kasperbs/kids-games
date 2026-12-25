@@ -210,6 +210,10 @@ async function puslespil(tag) {
     const piece = loose[0];
     if (!missTested) {
       const wrong = st.cells.find((c) => c.i !== piece.i);
+      await mouse('mousePressed', piece.x, piece.y);
+      const width = await evaluate(`document.querySelector('.piece[data-piece="${piece.i}"] .edge').getBoundingClientRect().width`);
+      await mouse('mouseReleased', piece.x, piece.y);
+      log.push(`  piece just picked up: can be seen=${width > 10}`);
       await drag(piece.x, piece.y, wrong.x, wrong.y); await sleep(800);
       const back = (await state()).pieces.find((p) => p.i === piece.i);
       log.push(`  piece dropped on the wrong place: goes back=${!back.placed && Math.abs(back.x - piece.x) < 3 && Math.abs(back.y - piece.y) < 3}`);

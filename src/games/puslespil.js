@@ -3,6 +3,7 @@
 
 import { animals, puzzle } from '../data.js';
 import { picture, room, PICTURE } from '../art.js';
+import { goHome, makeDragger, moveTo } from '../drag.js';
 import { chime, tick } from '../sound.js';
 import { shuffle } from '../util.js';
 
@@ -27,16 +28,9 @@ export default {
 
     let deck;          // one animal per round
     let round = 0;
-    let parts;         // the pieces: { el, x, y, startX, startY, homeX, homeY, placed }
+    let parts;         // the pieces: things for the dragger, with their goal in the picture
     let size;          // a piece's width and height
-    let drag = null;   // set while a finger holds a piece
     let left;          // pieces not yet in place
-
-    function moveTo(part, x, y) {
-      part.x = x;
-      part.y = y;
-      part.el.style.transform = `translate(${x}px, ${y}px)`;
-    }
 
     function startRound() {
       const [cols, rows] = rounds[round];
@@ -67,13 +61,12 @@ export default {
         const part = {
           el: tray.children[n],
           placed: false,
-          homeX: BOARD[0] + cells[i][0],
-          homeY: BOARD[1] + cells[i][1],
-          startX: TRAY[0] + (n % cols) * slot[0] + (slot[0] - w) / 2,
-          startY: TRAY[1] + Math.floor(n / cols) * slot[1] + (slot[1] - h) / 2,
+          goal: { x: BOARD[0] + cells[i][0], y: BOARD[1] + cells[i][1] },
+          homeX: TRAY[0] + (n % cols) * slot[0] + (slot[0] - w) / 2,
+          homeY: TRAY[1] + Math.floor(n / cols) * slot[1] + (slot[1] - h) / 2,
         };
         parts[i] = part;
-        moveTo(part, part.startX, part.startY);
+        goHome(part);
       });
       left = parts.length;
     }
@@ -95,48 +88,28 @@ export default {
       startRound();
     }
 
-    // Where a touch is, in scene units.
-    const point = (event) => {
-      const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-      return [p.x, p.y];
-    };
-
-    s.on('pointerdown', (event) => {
-      const el = event.target.closest('.piece');
-      if (!el || drag) return;
-      const part = parts[el.dataset.piece];
-      if (part.placed) return;
-      const [x, y] = point(event);
-      drag = { part, pointer: event.pointerId, dx: part.x - x, dy: part.y - y };
-      svg.setPointerCapture(event.pointerId);
-      tray.append(el); // the piece in the hand lies on top of the others
-      el.classList.remove('glide');
+    makeDragger(s, {
+      pick(element) {
+        const el = element.closest('.piece');
+        return el && !parts[el.dataset.piece].placed && parts[el.dataset.piece];
+      },
+      targets: (part) => [part.goal],
+      reach: () => NEAR * Math.min(...size),
+      lifted(part) {
+        // Moving an element starts its animations over, so the pop has to go first.
+        part.el.querySelector('.dealt')?.classList.remove('dealt');
+        tray.append(part.el); // the piece in the hand lies on top of the others
+      },
+      drop(part, goal) {
+        part.placed = true;
+        part.el.classList.add('placed');
+        tray.prepend(part.el); // pieces in place lie under the loose ones
+        moveTo(part, goal.x, goal.y);
+        tick();
+        left--;
+        if (left === 0) finished();
+      },
     });
-
-    s.on('pointermove', (event) => {
-      if (!drag || event.pointerId !== drag.pointer) return;
-      const [x, y] = point(event);
-      moveTo(drag.part, x + drag.dx, y + drag.dy);
-    });
-
-    const letGo = (event) => {
-      if (!drag || event.pointerId !== drag.pointer) return;
-      const { part } = drag;
-      drag = null;
-      part.el.classList.add('glide');
-      const off = Math.hypot(part.x - part.homeX, part.y - part.homeY);
-      if (off > NEAR * Math.min(...size)) { moveTo(part, part.startX, part.startY); return; }
-
-      part.placed = true;
-      part.el.classList.add('placed');
-      tray.prepend(part.el); // pieces in place lie under the loose ones
-      moveTo(part, part.homeX, part.homeY);
-      tick();
-      left--;
-      if (left === 0) finished();
-    };
-    s.on('pointerup', letGo);
-    s.on('pointercancel', letGo);
 
     (async () => {
       deck = shuffle(animals.map((animal) => animal.id));

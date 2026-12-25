@@ -33,17 +33,14 @@ This comes from watching the games being played:
 
 ## Shared: one home for dragging
 
-Dragging is written twice today, nearly the same, in
-`src/games/skyggespil.js` and `src/games/puslespil.js`. Four of the games
-below drag a thing to a target, so it gets one home before it is copied again:
-a small `src/drag.js`, built as part of entry 1.
+`src/drag.js` is the one home for dragging. It covers picking a thing up,
+following the finger, finding the nearest target within reach when the finger
+lets go, gliding back when there is none, and sending a thing to a target with
+a tap. It also turns a touch into scene units. The comments in the file
+describe how a game uses it.
 
-It covers: picking a thing up, following the finger, finding the nearest
-target within reach when the finger lets go, gliding back when there is none,
-and, when a game asks for it, sending the thing to a target with a tap. It
-also turns a touch into scene units, which the washing game needs too.
-
-Entries 1, 4, 6 and 7 use it. Entry 2 moves the two existing games onto it.
+Entries 4, 6 and 7 use it for dragging. Entry 3 uses it to turn touches into
+scene units.
 
 ---
 
@@ -94,6 +91,8 @@ ending, and the README's line about this game is brought up to date.
 ---
 
 ## 2. Move the two drag games onto the shared drag code
+
+**Status.** Built.
 
 **Idea.** A clean-up with nothing new to see. `skyggespil.js` and
 `puslespil.js` stop carrying their own copies of the drag code and use
