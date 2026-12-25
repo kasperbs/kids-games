@@ -1,0 +1,5 @@
+chatterbox-tts==0.1.7
+huggingface-hub==1.33.0
+torchaudio==2.6.0
+# chatterbox needs pkg_resources, which newer setuptools no longer ships
+setuptools==80.9.0

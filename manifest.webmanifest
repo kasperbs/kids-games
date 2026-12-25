@@ -1,0 +1,10 @@
+{
+  "name": "Dyrelege",
+  "short_name": "Dyrelege",
+  "lang": "da",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#c9ecff",
+  "theme_color": "#c9ecff"
+}

@@ -1,0 +1,282 @@
+// Every drawing in the game, as SVG text.
+// Animals are drawn around (0,0), which is the middle of the head.
+
+// The scene, in drawing units. It is as wide as a phone held sideways.
+export const SIZE = [2000, 920];
+
+// Hiding spots and animals are shown this much bigger than they are drawn.
+export const SCALE = 1.3;
+
+const INK = '#2b2118';
+const PINK = '#f7b9c6';
+
+const both = (s) => `${s}<g transform="scale(-1,1)">${s}</g>`;
+
+const eye = (x, y, r = 9) =>
+  `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>` +
+  `<circle cx="${x + r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.3}" fill="#fff"/></g>`;
+
+const torso = (fur, line, belly) =>
+  both(`<ellipse cx="-26" cy="168" rx="20" ry="10" fill="${fur}" stroke="${line}" stroke-width="3"/>`) +
+  `<ellipse cx="0" cy="112" rx="56" ry="62" fill="${fur}" stroke="${line}" stroke-width="3"/>` +
+  `<ellipse cx="0" cy="124" rx="34" ry="42" fill="${belly}"/>`;
+
+const line = (d, color = INK, width = 3) =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+export const animalArt = {
+  kat(body = true) {
+    const f = '#9aa5b1', l = '#6f7b88';
+    return (body ? torso(f, l, '#eef1f4') : '') +
+      both(`<path d="M-60 -24 L-54 -100 L-6 -54 Z" fill="${f}" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M-50 -44 L-47 -82 L-24 -58 Z" fill="${PINK}"/>`) +
+      `<ellipse rx="68" ry="60" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      line('M0 -57 V-40 M-17 -54 V-42 M17 -54 V-42', l, 5) +
+      eye(-26, -6) + eye(26, -6) +
+      `<ellipse cx="-13" cy="24" rx="17" ry="13" fill="#fff"/><ellipse cx="13" cy="24" rx="17" ry="13" fill="#fff"/>` +
+      `<path d="M-8 12 H8 L0 21 Z" fill="#f48fa6"/>` +
+      both(line('M-34 20 L-78 12 M-34 28 L-78 32', l, 2.5));
+  },
+
+  hund(body = true) {
+    const f = '#e9bd78', l = '#b98a45', ear = '#8a5a2b';
+    return (body ? torso(f, l, '#f8e8cc') : '') +
+      `<ellipse rx="66" ry="60" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      both(`<ellipse cx="-64" cy="2" rx="22" ry="50" transform="rotate(12 -64 -40)" fill="${ear}" stroke="#6b431d" stroke-width="3"/>`) +
+      `<circle cx="26" cy="-8" r="23" fill="${ear}" opacity=".5"/>` +
+      eye(-26, -8) + eye(26, -8) +
+      `<ellipse cx="0" cy="26" rx="32" ry="24" fill="#fbefd9"/>` +
+      `<path d="M-7 37 Q0 58 7 37 Z" fill="#f48fa6"/>` +
+      `<ellipse cx="0" cy="13" rx="13" ry="9" fill="${INK}"/>` +
+      line('M0 22 V32 M-14 32 Q-7 42 0 32 Q7 42 14 32');
+  },
+
+  kanin(body = true) {
+    const f = '#fbf8f2', l = '#cfc6b6';
+    return (body ? torso(f, l, '#ffffff') : '') +
+      both(`<ellipse cx="-24" cy="-104" rx="18" ry="58" transform="rotate(-8 -24 -50)" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+        `<ellipse cx="-24" cy="-104" rx="8" ry="42" transform="rotate(-8 -24 -50)" fill="${PINK}"/>`) +
+      `<ellipse rx="62" ry="58" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      eye(-22, -6) + eye(22, -6) +
+      both(`<circle cx="-38" cy="18" r="11" fill="${PINK}" opacity=".6"/>`) +
+      `<rect x="-6" y="29" width="12" height="11" rx="2" fill="#fff" stroke="${l}" stroke-width="2"/>` +
+      `<ellipse cx="0" cy="13" rx="8" ry="6" fill="#f48fa6"/>` +
+      line('M0 19 V26 M-11 27 Q-5 34 0 26 Q5 34 11 27');
+  },
+
+  mus(body = true) {
+    const f = '#bdb4b0', l = '#8f8580';
+    return (body ? torso(f, l, '#ece6e3') : '') +
+      both(`<circle cx="-56" cy="-46" r="38" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+        `<circle cx="-56" cy="-46" r="24" fill="${PINK}"/>`) +
+      `<ellipse rx="60" ry="56" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      eye(-22, -6) + eye(22, -6) +
+      `<circle cx="0" cy="18" r="9" fill="#f48fa6"/>` +
+      line('M-10 33 Q0 41 10 33') +
+      both(line('M-26 20 L-72 12 M-26 27 L-72 31', l, 2.5));
+  },
+
+  raev(body = true) {
+    const f = '#ee7d2f', l = '#b9571a', cream = '#fff5e8';
+    const head = 'M0 -58 C42 -58 74 -32 72 -2 C70 26 30 60 0 64 C-30 60 -70 26 -72 -2 C-74 -32 -42 -58 0 -58 Z';
+    return (body ? torso(f, l, cream) : '') +
+      both(`<path d="M-64 -20 L-52 -106 L-4 -52 Z" fill="${f}" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>` +
+        `<path d="M-52 -40 L-49 -72 L-26 -54 Z" fill="${cream}"/>` +
+        `<path d="M-56 -80 L-52 -106 L-38 -90 Z" fill="#3b2a22"/>`) +
+      `<path d="${head}" fill="${f}"/>` +
+      `<path d="M-72 -2 C-48 4 -24 2 0 24 C24 2 48 4 72 -2 C70 26 30 60 0 64 C-30 60 -70 26 -72 -2 Z" fill="${cream}"/>` +
+      line(head, l) +
+      eye(-27, -12) + eye(27, -12) +
+      `<ellipse cx="0" cy="40" rx="11" ry="8" fill="${INK}"/>` +
+      line('M-8 53 Q0 59 8 53');
+  },
+
+  fro(body = true) {
+    const f = '#74c24e', l = '#4a9330';
+    return (body ? torso(f, l, '#dcf2bd') : '') +
+      `<ellipse cx="0" cy="6" rx="74" ry="52" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      both(`<circle cx="-34" cy="-46" r="28" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+        `<circle cx="-34" cy="-48" r="19" fill="#fff"/>`) +
+      eye(-34, -48, 10) + eye(34, -48, 10) +
+      both(`<circle cx="-52" cy="14" r="10" fill="${PINK}" opacity=".55"/>`) +
+      `<circle cx="-8" cy="0" r="2.5" fill="#2f6e1c"/><circle cx="8" cy="0" r="2.5" fill="#2f6e1c"/>` +
+      line('M-44 18 Q0 50 44 18', '#2f6e1c', 4);
+  },
+};
+
+// The highest point of each animal (the tips of the ears), and the chin.
+export const TOP = { kat: -100, hund: -62, kanin: -164, mus: -86, raev: -106, fro: -76 };
+export const CHIN = 64;
+
+// The animal as a flat, dark shape.
+export const silhouette = (id) => animalArt[id]()
+  .replace(/fill="(?!none)[^"]*"/g, 'fill="#4a4458"')
+  .replace(/stroke="[^"]*"/g, 'stroke="#4a4458"')
+  .replace(/ opacity="[^"]*"/g, '');
+
+// How far down the face a hiding animal shows: this point of the animal sits
+// on the top edge of its cover, so the ears and eyes peek over.
+export const PEEK = { kat: 8, hund: 6, kanin: 8, mus: 8, raev: 2, fro: -22 };
+
+// Where each hiding spot is. Listed back row first: that is the drawing order.
+// Each spot is drawn in its own coordinates and then moved into the scene:
+//   anchor   - the point of the drawing that stands on the ground
+//   at       - where that point is in the scene
+//   x, edge  - the animal peeks up over the cover's top edge (y = edge)
+//   side     - the animal peeks out past the cover's right edge (x = edge)
+//   ground   - nothing of the animal is drawn below this line
+//   pad      - extra tap area around the spot, for taps that just miss it
+export const spotGeo = {
+  toende: { x: 560, edge: 722, ground: 912, anchor: [560, 908], at: [715, 600], pad: [440, 500, 240, 420] },
+  hegn: { x: 800, edge: 470, ground: 612, anchor: [800, 612], at: [1130, 600], pad: [605, 250, 390, 375] },
+  busk: { x: 1310, edge: 434, ground: 625, anchor: [1320, 625], at: [1620, 600], pad: [1115, 215, 405, 425] },
+  trae: { side: true, edge: 320, y: 436, ground: 612, anchor: [254, 612], at: [290, 880], pad: [40, 20, 480, 610] },
+  sten: { x: 1040, edge: 747, ground: 908, anchor: [1040, 908], at: [930, 880], pad: [850, 530, 380, 395] },
+  kasse: { x: 1430, edge: 716, ground: 908, anchor: [1430, 908], at: [1368, 880], pad: [1262, 500, 336, 425] },
+};
+
+const move = (id) => {
+  const { anchor, at } = spotGeo[id];
+  return `translate(${at[0]} ${at[1]}) scale(${SCALE}) translate(${-anchor[0]} ${-anchor[1]})`;
+};
+
+// Turns a point in a spot's own coordinates into a point in the scene.
+export function toScene(id, x, y) {
+  const { anchor, at } = spotGeo[id];
+  return [at[0] + SCALE * (x - anchor[0]), at[1] + SCALE * (y - anchor[1])];
+}
+
+const shadow = (cx, cy, rx) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx * 0.11}" fill="#3d7a2c" opacity=".28"/>`;
+
+const spotArt = {
+  trae: {
+    back: shadow(254, 612, 130),
+    cover:
+      `<path d="M158 614 Q192 560 190 300 L318 300 Q318 560 350 614 Z" fill="#a17148" stroke="#7d5332" stroke-width="3"/>` +
+      line('M228 400 q10 45 0 100 M276 370 q-8 55 4 120', '#7d5332', 4) +
+      `<circle cx="150" cy="250" r="92" fill="#58a946"/><circle cx="345" cy="235" r="86" fill="#58a946"/>` +
+      `<circle cx="250" cy="180" r="146" fill="#62b34f"/>` +
+      `<circle cx="205" cy="130" r="62" fill="#78c562" opacity=".75"/>` +
+      [[160, 270], [300, 120], [352, 250], [232, 262]].map(([x, y]) =>
+        `<circle cx="${x}" cy="${y}" r="14" fill="#e5533d"/><circle cx="${x - 4}" cy="${y - 5}" r="4" fill="#fff" opacity=".6"/>`).join(''),
+  },
+
+  hegn: {
+    back: shadow(800, 612, 190),
+    cover:
+      // An unseen sheet behind the pickets, so a tap in a gap still counts as the fence.
+      `<rect x="629" y="472" width="342" height="142" fill="transparent"/>` +
+      `<rect x="621" y="506" width="358" height="16" rx="6" fill="#577f9f"/>` +
+      `<rect x="621" y="568" width="358" height="16" rx="6" fill="#577f9f"/>` +
+      Array.from({ length: 6 }, (_, i) => {
+        const x = 629 + i * 58;
+        return `<path d="M${x} 614 V484 Q${x} 470 ${x + 14} 470 H${x + 38} Q${x + 52} 470 ${x + 52} 484 V614 Z" fill="#84aed1" stroke="#577f9f" stroke-width="3"/>`;
+      }).join(''),
+  },
+
+  busk: {
+    back: shadow(1320, 624, 180),
+    cover:
+      `<g clip-path="url(#busk-bund)">` +
+      [[1205, 565, 72], [1290, 522, 90], [1382, 532, 86], [1445, 578, 62], [1320, 592, 80]].map(([x, y, r]) =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="#4f9e45"/>`).join('') +
+      `<circle cx="1268" cy="500" r="40" fill="#63b356" opacity=".8"/><circle cx="1395" cy="512" r="32" fill="#63b356" opacity=".8"/>` +
+      [[1228, 566], [1338, 552], [1424, 590], [1290, 600]].map(([x, y]) =>
+        `<circle cx="${x}" cy="${y}" r="11" fill="#ff9fc0"/><circle cx="${x}" cy="${y}" r="4" fill="#ffe27a"/>`).join('') +
+      `</g>`,
+  },
+
+  toende: {
+    back: shadow(560, 908, 120) +
+      `<ellipse cx="560" cy="706" rx="86" ry="18" fill="#5a3d22" stroke="#7d5230" stroke-width="3"/>`,
+    cover:
+      `<path d="M474 706 A86 18 0 0 0 646 706 Q668 806 646 900 A86 14 0 0 1 474 900 Q452 806 474 706 Z" fill="#b9824c" stroke="#7d5230" stroke-width="3"/>` +
+      line('M518 722 Q508 806 518 912 M602 722 Q612 806 602 912', '#7d5230', 3) +
+      line('M467 748 A92 17 0 0 0 653 748', '#5c6068', 13) +
+      line('M467 862 A92 17 0 0 0 653 862', '#5c6068', 13),
+  },
+
+  sten: {
+    back: shadow(1040, 906, 185),
+    cover:
+      `<path d="M880 908 Q866 790 960 760 Q1040 730 1130 765 Q1218 800 1202 908 Z" fill="#aab0b8" stroke="#878e97" stroke-width="3"/>` +
+      line('M925 806 Q975 768 1040 762', '#cdd2d8', 11) +
+      `<ellipse cx="1152" cy="800" rx="34" ry="13" transform="rotate(27 1152 800)" fill="#7dbb5f"/>` +
+      line('M960 860 l22 -18 l14 12 M1100 872 l18 -10', '#878e97', 3),
+  },
+
+  kasse: {
+    back: shadow(1430, 906, 135) +
+      `<path d="M1329 718 L1346 694 H1514 L1531 718 Z" fill="#8a6234"/>`,
+    cover:
+      `<rect x="1325" y="716" width="210" height="192" rx="6" fill="#dcae6e" stroke="#a8793f" stroke-width="3"/>` +
+      `<rect x="1418" y="718" width="24" height="188" fill="#c99a58" opacity=".75"/>` +
+      `<path d="M1325 718 L1282 700 L1276 718 L1325 744 Z" fill="#c99a58" stroke="#a8793f" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M1535 718 L1578 700 L1584 718 L1535 744 Z" fill="#c99a58" stroke="#a8793f" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M1372 800 l10 -18 l10 18 l-20 -12 h20 Z" fill="#a8793f" opacity=".7"/>`,
+  },
+};
+
+const flower = (x, y, color) =>
+  `<g transform="translate(${x} ${y}) scale(${SCALE})">` +
+  line('M0 0 q-4 22 0 40', '#3d8a2f', 4) +
+  [0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-11" r="8" fill="${color}" transform="rotate(${a})"/>`).join('') +
+  `<circle r="6" fill="#ffe27a"/></g>`;
+
+const tuft = (x, y) => line(`M${x - 14} ${y} l5 -22 M${x} ${y} l0 -30 M${x + 14} ${y} l-5 -22`, '#5fae45', 6);
+
+const cloud = (x, y, s) =>
+  `<g class="cloud" transform="translate(${x} ${y}) scale(${s})"><g>` +
+  `<ellipse cx="0" cy="0" rx="90" ry="34" fill="#fff"/><ellipse cx="-40" cy="-22" rx="46" ry="32" fill="#fff"/>` +
+  `<ellipse cx="24" cy="-30" rx="56" ry="40" fill="#fff"/></g></g>`;
+
+const HORIZON = 540;
+
+const backdrop =
+  `<rect x="-4000" y="-4000" width="10000" height="${4000 + HORIZON + 20}" fill="#c9ecff"/>` +
+  `<circle cx="1850" cy="105" r="110" fill="#ffe27a" opacity=".35"/><circle cx="1850" cy="105" r="74" fill="#ffd95a"/>` +
+  cloud(830, 120, 1.2) + cloud(1400, 95, 0.95) + cloud(1120, 250, 0.7) +
+  `<ellipse cx="420" cy="${HORIZON + 70}" rx="780" ry="180" fill="#a9dd8f"/>` +
+  `<ellipse cx="1560" cy="${HORIZON + 80}" rx="880" ry="200" fill="#b7e39a"/>` +
+  `<rect x="-4000" y="${HORIZON}" width="10000" height="5000" fill="#8fd16f"/>` +
+  `<ellipse cx="1000" cy="${SIZE[1] + 40}" rx="1900" ry="150" fill="#84c965"/>`;
+
+const decor =
+  flower(95, 800, '#ff8fb3') + flower(640, 835, '#ffffff') + flower(1190, 850, '#ffb54d') +
+  flower(1650, 760, '#ffffff') + flower(1790, 830, '#ffb54d') + flower(1870, 690, '#b79cf0') +
+  flower(1560, 850, '#ff8fb3') +
+  tuft(560, 900) + tuft(1700, 880) + tuft(1930, 800) + tuft(1480, 640) + tuft(860, 640) + tuft(30, 660);
+
+// The garden with nothing in it, for behind the menu.
+export const meadow = () => backdrop + decor;
+
+// A plain room: a wall and a floor that starts at height y.
+export const room = (wall, floor, y) =>
+  `<rect x="-4000" y="-4000" width="10000" height="${4000 + y}" fill="${wall}"/>` +
+  `<rect x="-4000" y="${y}" width="10000" height="5000" fill="${floor}"/>`;
+
+// A rabbit peeking out of the box, for the menu. Drawn in the box's own coordinates.
+export const peekPicture = () =>
+  spotArt.kasse.back +
+  `<g transform="translate(${spotGeo.kasse.x} ${spotGeo.kasse.edge - PEEK.kanin})">${animalArt.kanin()}</g>` +
+  spotArt.kasse.cover;
+
+export function garden() {
+  const ids = Object.keys(spotGeo);
+  const cuts = ids.map((id) =>
+    `<clipPath id="skjul-${id}"><rect x="-400" y="-600" width="2400" height="${spotGeo[id].ground + 600}"/></clipPath>`).join('');
+  // The pads lie under all the drawings, so they only catch taps on the background.
+  const pads = ids.map((id) => {
+    const [x, y, w, h] = spotGeo[id].pad;
+    return `<rect class="pad" data-spot="${id}" transform="${move(id)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  }).join('');
+  const places = ids.map((id) =>
+    `<g class="spot" data-spot="${id}" transform="${move(id)}">` +
+    `<g class="back">${spotArt[id].back}</g>` +
+    `<g clip-path="url(#skjul-${id})"><g class="slot away"><g class="animal"></g></g></g>` +
+    `<g class="cover">${spotArt[id].cover}</g></g>`).join('');
+  return `<defs>${cuts}<clipPath id="busk-bund"><rect x="1100" y="300" width="440" height="326"/></clipPath></defs>` +
+    backdrop + decor + pads + places;
+}
+
+export const star = 'M0 -16 L4.7 -6.5 L15.2 -4.9 L7.6 2.5 L9.4 12.9 L0 8 L-9.4 12.9 L-7.6 2.5 L-15.2 -4.9 L-4.7 -6.5 Z';
