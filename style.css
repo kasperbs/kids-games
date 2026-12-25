@@ -97,7 +97,7 @@ body {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
-.table, .wall, .floor, .board, .pieces, .field { transition: opacity .4s; }
+.table, .wall, .floor, .board, .pieces, .field, .basket { transition: opacity .4s; }
 .gone { opacity: 0; }
 
 /* ---------- vendespil ---------- */
@@ -112,7 +112,7 @@ body {
 .side-face, .card.up .side-back { display: none; }
 .card.up .side-face { display: inline; }
 
-/* ---------- skyggespil and puslespil: things that are dragged ---------- */
+/* ---------- things that are dragged ---------- */
 
 .mover.glide, .piece.glide { transition: transform .35s cubic-bezier(.3, 1.3, .6, 1); }
 
@@ -134,6 +134,17 @@ body {
 }
 .piece.placed .edge { stroke-opacity: .55; }
 
+
+/* ---------- giv dyrene mad ---------- */
+
+/* Food that is eaten in three bites. */
+.eaten { animation: eaten .7s linear forwards; }
+@keyframes eaten {
+  0%, 25% { transform: scale(1); }
+  32%, 58% { transform: scale(.72); }
+  65%, 88% { transform: scale(.42); }
+  100% { transform: scale(0); }
+}
 
 /* ---------- celebrations ---------- */
 

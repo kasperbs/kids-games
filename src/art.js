@@ -289,13 +289,9 @@ export function garden() {
 // A card's width and height. Cards are drawn around their middle.
 export const CARD = [300, 350];
 const [CW, CH] = CARD;
-const INKY = '#4a4458';
 
 const paper = (fill, edge, more = '') =>
   `<rect x="${-CW / 2}" y="${-CH / 2}" width="${CW}" height="${CH}" rx="30" fill="${fill}" stroke="${edge}" stroke-width="6" ${more}/>`;
-
-const letter = (text, y, size) =>
-  `<text x="0" y="${y}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${INKY}">${text}</text>`;
 
 // The back of a playing card.
 export const cardBack = () =>
@@ -308,15 +304,51 @@ export const headCard = (id) =>
   paper('#ffffff', '#e3dccd') +
   `<g transform="translate(0 ${-0.65 * (TOP[id] + CHIN)}) scale(1.3)">${animalArt[id](false)}</g>`;
 
-// A card with a number, and as many dots as the number.
-export const numberCard = (n) => {
-  const perRow = n > 5 ? Math.ceil(n / 2) : n;
-  const dots = Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / perRow);
-    const inRow = row === 0 ? perRow : n - perRow;
-    return `<circle cx="${((i % perRow) - (inRow - 1) / 2) * 44}" cy="${96 + row * 42}" r="15" fill="#ff9f43"/>`;
-  }).join('');
-  return paper('#ffffff', '#e3dccd') + letter(n, 40, 200) + dots;
+// ---------- food ----------
+
+// Drawn around its middle, about 125 wide.
+export const apple = () =>
+  line('M0 -36 Q0 -54 10 -64', '#7d5332', 7) +
+  `<ellipse cx="30" cy="-56" rx="20" ry="10" transform="rotate(-18 30 -56)" fill="#58a946"/>` +
+  `<path d="M0 -38 C-20 -56 -62 -48 -62 -4 C-62 36 -30 62 0 52 C30 62 62 36 62 -4 C62 -48 20 -56 0 -38 Z" fill="#e5533d" stroke="#b63a28" stroke-width="4"/>` +
+  `<ellipse cx="-34" cy="-14" rx="9" ry="16" transform="rotate(18 -34 -14)" fill="#fff" opacity=".55"/>`;
+
+// What is left of an apple, drawn from its foot at (0,0).
+export const appleCore = () =>
+  line('M0 -60 Q0 -72 7 -80', '#7d5332', 5) +
+  `<path d="M-24 -58 Q0 -70 24 -58 Q4 -32 26 -2 H-26 Q-4 -32 -24 -58 Z" fill="#fff3cf" stroke="#d8b676" stroke-width="3" stroke-linejoin="round"/>` +
+  `<path d="M-25 -58 Q0 -71 25 -58 L18 -51 Q0 -60 -18 -51 Z" fill="#e5533d"/>` +
+  `<ellipse cx="0" cy="-31" rx="3.5" ry="6" fill="#7d5332"/>`;
+
+// A bowl, drawn around the middle of its rim, with something in it or empty.
+export const bowl = (content = '') =>
+  `<ellipse rx="66" ry="15" fill="#2f6f9c"/>` +
+  `<g transform="translate(0 8)">${content}</g>` +
+  `<path d="M-66 0 A66 15 0 0 0 66 0 Q62 44 34 48 H-34 Q-62 44 -66 0 Z" fill="#5fb0e5" stroke="#2f6f9c" stroke-width="3" stroke-linejoin="round"/>`;
+
+// A basket in two halves, so that things can lie in it. Drawn around the
+// middle of its rim, `width` wide and reaching 110 down.
+export const basketBack = (width) =>
+  `<rect x="${-width / 2}" y="-26" width="${width}" height="60" rx="26" fill="#8a5f34"/>`;
+export const basketFront = (width) => {
+  const half = width / 2;
+  const count = Math.floor((width - 60) / 40) + 1;
+  const straws = Array.from({ length: count }, (_, i) => `M${(i - (count - 1) / 2) * 40} 22 V100`).join(' ');
+  return `<path d="M${-half} 0 H${half} L${half - 24} 96 Q${half - 27} 110 ${half - 44} 110 H${-half + 44} Q${-half + 27} 110 ${-half + 24} 96 Z" fill="#c98f52" stroke="#8a5f34" stroke-width="4"/>` +
+    line(straws, '#a8733c', 6) + line(`M${-half + 14} 62 H${half - 14}`, '#a8733c', 6) +
+    `<rect x="${-half - 8}" y="-10" width="${width + 16}" height="30" rx="15" fill="#dba766" stroke="#8a5f34" stroke-width="4"/>`;
+};
+
+// A basket with n apples to count, in two rows. It takes up a card's space.
+export const basketPicture = (n) => {
+  const front = Math.ceil(n / 2);
+  const applesInRow = (count, y) => Array.from({ length: count }, (_, i) =>
+    `<g transform="translate(${(i - (count - 1) / 2) * 68} ${y}) scale(.52)">${apple()}</g>`).join('');
+  return `<rect x="${-CW / 2}" y="${-CH / 2}" width="${CW}" height="${CH}" fill="transparent"/>` +
+    line('M-128 60 C-128 -205 128 -205 128 60', '#a8733c', 14) +
+    `<g transform="translate(0 60)">${basketBack(280)}</g>` +
+    applesInRow(n - front, -48) + applesInRow(front, 18) +
+    `<g transform="translate(0 60)">${basketFront(280)}</g>`;
 };
 
 // ---------- the jigsaw picture ----------

@@ -9,9 +9,9 @@ import gemmeleg from './games/gemmeleg.js';
 import vendespil from './games/vendespil.js';
 import skyggespil from './games/skyggespil.js';
 import puslespil from './games/puslespil.js';
-import taelleleg from './games/taelleleg.js';
+import givmad from './games/givmad.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, taelleleg];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
