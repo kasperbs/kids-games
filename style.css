@@ -1,0 +1,254 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #8fd16f;
+}
+
+body {
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---------- animals ---------- */
+
+.slot {
+  transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .3s;
+}
+.slot.away { opacity: 0; pointer-events: none; }
+
+.animal {
+  transform-box: fill-box;
+  transform-origin: 50% 70%;
+}
+
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.6s var(--blink, 0s) infinite;
+}
+@keyframes blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(.1); }
+}
+
+.animal.hint { animation: hop .6s ease-in-out 2; }
+.animal.cheer { animation: hop .55s ease-in-out 4 backwards; }
+@keyframes hop {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(calc(var(--nx, 0) * 24px), calc(var(--ny, -1) * 24px)); }
+}
+
+.animal.peek { animation: peek 1s ease-in-out; }
+@keyframes peek {
+  0%, 100% { transform: translate(0, 0); }
+  30%, 70% { transform: translate(calc(var(--nx, 0) * 36px), calc(var(--ny, -1) * 36px)); }
+}
+
+.animal.wiggle { animation: wiggle .6s ease-in-out; }
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-7deg); }
+  75% { transform: rotate(7deg); }
+}
+
+/* ---------- scene ---------- */
+
+.wobble {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: wobble .5s ease-in-out;
+}
+@keyframes wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2.5deg); }
+}
+
+.cloud > g { animation: drift 40s ease-in-out infinite alternate; }
+@keyframes drift {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(50px); }
+}
+
+.pad { fill: transparent; }
+.spot, .pad, .card, .shade, .mover { cursor: pointer; }
+.over { pointer-events: none; }
+
+/* Things that pop in one after another, and fade out together. */
+.dealt { animation: pop .4s calc(var(--i, 0) * 70ms) cubic-bezier(.34, 1.56, .64, 1) backwards; }
+@keyframes pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.table, .wall, .floor { transition: opacity .4s; }
+.gone { opacity: 0; }
+
+/* ---------- vendespil ---------- */
+
+.flip, .shape {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.flip { transition: transform .17s ease-in-out; }
+.flip.turning { transform: scaleX(.02); }
+.flip.won { animation: hop .5s ease-in-out 2; }
+.side-face, .card.up .side-back { display: none; }
+.card.up .side-face { display: inline; }
+
+/* ---------- skyggespil ---------- */
+
+.mover.glide { transition: transform .35s cubic-bezier(.3, 1.3, .6, 1); }
+
+/* ---------- celebrations ---------- */
+
+.spark.pink { fill: #ff8fb3; stroke: #e86a94; }
+.bit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fall var(--t) linear var(--d) both;
+}
+@keyframes fall {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(1100px) rotate(var(--r)); }
+}
+
+.spark {
+  fill: #ffd95a;
+  stroke: #f2b632;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spark .95s ease-out forwards;
+}
+@keyframes spark {
+  from { transform: translate(0, 0) scale(.3); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; }
+}
+
+.veil { fill: #fff; opacity: .45; }
+
+/* ---------- menu ---------- */
+
+#menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4vw;
+}
+.tile {
+  width: min(27vw, 66vh);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1vmin solid #fff;
+  border-radius: 14%;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1.6vmin 0 #d9d2c4, 0 3vmin 5vmin rgba(0, 0, 0, .18);
+  cursor: pointer;
+  animation: bob 3s ease-in-out infinite;
+}
+.tile:nth-child(2) { animation-delay: -1s; }
+.tile:nth-child(3) { animation-delay: -2s; }
+.tile:active { scale: .96; }
+.tile svg { display: block; width: 100%; height: 100%; }
+@keyframes bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -1.2vmin; }
+}
+
+/* ---------- the round buttons: home and play again ---------- */
+
+.round {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  color: #fff;
+  cursor: pointer;
+}
+.round svg {
+  width: 58%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.round:active { translate: 0 4px; }
+
+#home {
+  left: max(2.5vmin, env(safe-area-inset-left));
+  top: max(2.5vmin, env(safe-area-inset-top));
+  width: clamp(48px, 13vmin, 84px);
+  background: rgba(255, 255, 255, .85);
+  color: #5b6b7a;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .12);
+}
+
+#again {
+  left: 50%;
+  top: max(5vmin, env(safe-area-inset-top));
+  width: clamp(110px, 24vmin, 190px);
+  margin-left: calc(clamp(110px, 24vmin, 190px) / -2);
+  background: #ff9f43;
+  box-shadow: 0 10px 0 #d97a1f, 0 20px 30px rgba(0, 0, 0, .18);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.06; }
+}
+
+/* ---------- a phone held upright: ask for it to be turned ---------- */
+
+#turn {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6vmin;
+  color: #2f6b3a;
+  background: #c9ecff;
+  font-size: 7vmin;
+  font-weight: 700;
+}
+#turn svg {
+  width: 34vmin;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: turn 2.4s ease-in-out infinite;
+}
+@keyframes turn {
+  0%, 25% { rotate: 0deg; }
+  60%, 100% { rotate: -90deg; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #turn { display: flex; }
+}
