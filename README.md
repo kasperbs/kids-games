@@ -45,8 +45,6 @@ are planned next.
 - `src/choices.js`: a row of pictures to choose from, for a game that asks a
   question.
 - `src/drag.js`: dragging a thing to a target, or sending it there with a tap.
-  Skyggespil and Puslespil have their own drag code; entry 2 in `Plan.md`
-  moves them onto this file.
 
 ## Run it
 
