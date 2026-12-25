@@ -14,7 +14,9 @@ the easy, the middle or the hard level.
 - **Skyggespil** (shadows): drag each animal to its own shadow, or tap the
   shadow.
 - **Puslespil** (jigsaw): drag the pieces of a picture into place.
-- **Tælleleg** (counting): count the animals and pick the right number.
+- **Giv dyrene mad** (feed the animals): give each animal one apple, by
+  dragging or tapping it, while the voice counts. On three stars the child
+  then picks the basket with as many apples as there are animals.
 
 It is laid out for a phone held sideways. `Plan.md` describes the games that
 are planned next.
@@ -40,7 +42,11 @@ are planned next.
 - `src/art.js`: all the drawings.
 - `src/app.js`: the menu and what the games share. Each game is one file in
   `src/games/`.
-- `src/choices.js`: the row of cards to choose from, used by the question games.
+- `src/choices.js`: a row of pictures to choose from, for a game that asks a
+  question.
+- `src/drag.js`: dragging a thing to a target, or sending it there with a tap.
+  Skyggespil and Puslespil have their own drag code; entry 2 in `Plan.md`
+  moves them onto this file.
 
 ## Run it
 

@@ -49,6 +49,8 @@ Entries 1, 4, 6 and 7 use it. Entry 2 moves the two existing games onto it.
 
 ## 1. Giv dyrene mad (feed the animals): rework of Tælleleg
 
+**Status.** Built, including `src/drag.js`.
+
 **Idea.** Counting by doing, with no written numbers. Each animal gets one
 apple. This teaches "one for each" and "the same amount", which come before
 knowing the digits.

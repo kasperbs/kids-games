@@ -121,7 +121,8 @@ async function vendespil(tag) {
   while (Date.now() < deadline && !(await finaleUp())) {
     const st = await state();
     const down = st.cards.filter((c) => !c.up);
-    if (st.gone || !down.length) { await sleep(500); continue; }
+    // The round is over. Forget its cards, as the next round may have just as many.
+    if (st.gone || !down.length) { dealt = 0; await sleep(500); continue; }
     if (st.cards.length !== dealt) { dealt = st.cards.length; await sleep(900); await shot(`${tag}-${dealt}-cards`); }
     if (!mismatchTested) {
       const a = down[0], b = down.find((c) => c.animal !== a.animal);
@@ -242,22 +243,102 @@ async function answer(tag, name, rightKey, state) {
   log.push(`  ${name}: answered ${rightKey}: ${(await choices()).length === 0 || (await choices()).some((c, i) => c.key !== cards[i]?.key) ? 'ACCEPTED' : 'accepted, cards cleared later'}`);
 }
 
-async function taelleleg(tag) {
-  const st = {};
+// ---------- giv dyrene mad ----------
+async function givmad(tag) {
+  const state = () => evaluate(`(() => {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    return {
+      round: document.querySelector('.field.gone') ? [] : [...document.querySelectorAll('.guest')].map((g) => ({
+        ...mid(g.querySelector('.animal')), fed: g.querySelectorAll('.bowl path').length > 1,
+        wiggling: !!g.querySelector('.animal.wiggle') })),
+      apples: [...document.querySelectorAll('.mover')].filter((a) => !a.querySelector('.eaten')).map((a) => ({ i: a.dataset.apple, ...mid(a.querySelector('circle')) })),
+      digit: /[0-9]/.test(document.body.innerText + document.getElementById('scene').textContent) };
+  })()`);
+  const level = Number(process.env.LEVEL || 1);
+  const answers = {};
+  let missTested = false, secondTested = false, tapTested = false, digitSeen = false, rounds = 0, started = false;
   const deadline = Date.now() + 300000;
-  while (Date.now() < deadline && !(await finaleUp())) {
-    const n = await evaluate(`document.querySelectorAll('.counted').length`);
-    if (!(await choices()).length || !n) { await sleep(400); continue; }
-    await sleep(900);
-    await answer(tag, `${n} animals`, n, st);
-    // wait for the counting to finish and the next question to replace this one
-    for (let i = 0; i < 60 && (await choices()).length; i++) await sleep(400);
+
+  // Without a touch the reminder comes three times and then stays quiet; a touch brings it back.
+  if (level === 0) {
+    await evaluate(`(() => {
+      window.reminders = 0;
+      new MutationObserver((changes) => {
+        // One reminder makes the animals hop once, however many changes that takes.
+        const first = document.querySelector('.guest .animal');
+        if (changes.some(({ target, oldValue }) => target === first && target.matches('.hint') && !/hint/.test(oldValue))) window.reminders++;
+      }).observe(document.getElementById('scene'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    })()`);
+    await sleep(63000); // a fourth reminder would come after about 59 seconds
+    const quiet = await evaluate('window.reminders');
+    await click(W / 2, H * 0.68); // on the grass
+    await sleep(11500);
+    const touched = await evaluate('window.reminders');
+    log.push(`  untouched for a minute: ${quiet} reminders, as it should be=${quiet === 3}; after a touch: ${touched}, one more=${touched === 4}`);
   }
+
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const st = await state();
+    digitSeen ||= st.digit;
+    const eaters = st.round.length;
+    const hungry = st.round.filter((g) => !g.fed);
+
+    if ((await choices()).length) {
+      await sleep(900);
+      await answer(tag, `basket for ${eaters} animals`, eaters, answers);
+      for (let i = 0; i < 60 && (await choices()).length; i++) await sleep(400);
+      continue;
+    }
+    if (!hungry.length || !st.apples.length) { await sleep(300); continue; }
+
+    if (hungry.length < eaters) started = false;
+    else if (!started) {
+      started = true;
+      rounds++;
+      await sleep(1000);
+      await shot(`${tag}-${rounds}-hungry`);
+      log.push(`  round ${rounds}: ${eaters} animals, ${st.apples.length} apples`);
+      if (level === 0 && st.apples.length !== eaters) log.push('  !! one star should have exactly one apple for each animal');
+    }
+    const [one] = (await state()).apples;
+    if (!missTested) {
+      await drag(one.x, one.y, one.x, one.y - 50); await sleep(700);
+      const back = (await state()).apples.find((a) => a.i === one.i);
+      log.push(`  dragged to nowhere: apple glides back=${!!back && Math.abs(back.x - one.x) < 3 && Math.abs(back.y - one.y) < 3}`);
+      missTested = true;
+      continue;
+    }
+    const fed = st.round.find((g) => g.fed);
+    if (fed && !secondTested) {
+      await drag(one.x, one.y, fed.x, fed.y); await sleep(200);
+      const { wiggling } = (await state()).round.find((g) => Math.abs(g.x - fed.x) < 20);
+      await sleep(500);
+      const now = await state();
+      const back = now.apples.find((a) => a.i === one.i);
+      log.push(`  second apple for the same animal: animal says no=${wiggling}, apple goes back=${!!back && Math.abs(back.y - one.y) < 3 && now.apples.length === st.apples.length}`);
+      secondTested = true;
+      continue;
+    }
+    // The first is dragged to the last animal, so that a tap has to find the next hungry one.
+    const byTap = hungry.length < eaters;
+    const goal = hungry[hungry.length - 1];
+    if (byTap) await click(one.x, one.y); else await drag(one.x, one.y, goal.x + 20, goal.y + 30);
+    await sleep(1400);
+    const after = await state();
+    const more = after.round.filter((g) => g.fed).length === eaters - hungry.length + 1;
+    const right = byTap || after.round[after.round.length - 1]?.fed;
+    if (!more || !right) log.push(`  !! apple ${one.i} was not eaten after a ${byTap ? 'tap' : 'drag'}`);
+    if (byTap && !tapTested) { log.push('  tap on an apple: goes to the next hungry animal'); tapTested = true; }
+    if (hungry.length === 1) await shot(`${tag}-${rounds}-fed`);
+  }
+  digitSeen ||= (await state()).digit;
+  log.push(`  three rounds played=${rounds === 3}, baskets asked about=${level === 2 ? !!answers.wrongTested : 'only on three stars'}`);
+  log.push(`  no digit on screen=${!digitSeen}`);
 }
 
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['taelleleg', taelleleg]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -286,9 +367,11 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: process.env.SITE || 'http://127.0.0.1:8765/index.html' });
   await sleep(1500);
+  const tilesShown = () => evaluate(`document.querySelectorAll('#menu .tile').length`);
+  for (let i = 0; i < 40 && !(await tilesShown()); i++) await sleep(250);
   await shot('menu');
 
-  const tileCount = await evaluate(`document.querySelectorAll('#menu .tile').length`);
+  const tileCount = await tilesShown();
   if (tileCount !== drivers.length) log.push(`!! the menu has ${tileCount} games but there are ${drivers.length} drivers`);
 
   for (const n of WHICH) {
@@ -312,7 +395,7 @@ try {
       const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       await click(...btn);
       await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot').length > 0`)}`);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest').length > 0`)}`);
     }
     const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await click(...home);

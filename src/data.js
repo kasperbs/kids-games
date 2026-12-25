@@ -14,8 +14,8 @@ export const animals = [
 // Said when the child gets something right. One is picked at random.
 export const praise = ['Sådan!', 'Flot klaret!', 'Super!', 'Godt gået!', 'Ja, rigtigt!', 'Hvor er du dygtig!'];
 
-// The counting words, from one upwards.
-export const numbers = ['en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni'];
+// The counting words, from one upwards. A game cannot count further than this.
+export const numbers = ['en', 'to', 'tre', 'fire', 'fem', 'seks'];
 
 // Every game has three levels, picked with one, two or three stars. A level
 // is a list of rounds, from the first round to the last.
@@ -53,12 +53,14 @@ export const puzzle = {
   ],
 };
 
-// Tælleleg (counting): the fewest and the most animals in each question.
-export const counting = {
+// Giv dyrene mad (feed the animals): how many animals to feed in each round,
+// how many apples there are too many, and whether the round ends with the
+// question about the two baskets.
+export const feeding = {
   levels: [
-    [[1, 3], [1, 3], [2, 4], [2, 4], [3, 5]],
-    [[1, 3], [2, 4], [3, 5], [4, 6], [6, 9]],
-    [[4, 6], [5, 7], [6, 8], [7, 9], [7, 9]],
+    [{ eaters: 2, spare: 0 }, { eaters: 2, spare: 0 }, { eaters: 3, spare: 0 }],
+    [{ eaters: 3, spare: 2 }, { eaters: 4, spare: 2 }, { eaters: 5, spare: 2 }],
+    [{ eaters: 4, spare: 2, question: true }, { eaters: 5, spare: 2, question: true }, { eaters: 6, spare: 2, question: true }],
   ],
 };
 
@@ -86,8 +88,10 @@ export const clips = {
   'pus-nyt': 'Her kommer et nyt puslespil!',
   'pus-slut': 'Hurra! Du samlede dem alle sammen!',
 
-  'tael-intro': 'Tælleleg! Kan du tælle dyrene?',
-  'tael-slut': 'Hurra! Du er god til at tælle!',
+  'mad-intro': 'Dyrene er sultne! Giv hvert dyr et æble.',
+  'mad-alle': 'Alle fik et æble!',
+  'mad-kurv': 'Hvilken kurv har lige så mange æbler, som der er dyr?',
+  'mad-slut': 'Hurra! Alle dyrene er mætte!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -102,7 +106,6 @@ for (const { id, name, plural } of animals) {
   clips[`to-${id}`] = `To ${plural}!`;
   clips[`skygge-${id}`] = `Find ${name}s skygge!`;
   clips[`saml-${id}`] = `Du samlede ${name}!`;
-  clips[`mange-${id}`] = `Hvor mange ${plural} kan du se?`;
 }
 for (const { id, where } of hideSeek.spots) {
   clips[`sted-${id}`] = `Den gemte sig ${where}.`;
