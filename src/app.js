@@ -2,17 +2,22 @@
 // praise, and the ending.
 
 import { praise } from './data.js';
-import { SIZE, meadow } from './art.js';
+import { SIZE, meadow, star } from './art.js';
 import * as sound from './sound.js';
 import * as effects from './effects.js';
 import gemmeleg from './games/gemmeleg.js';
 import vendespil from './games/vendespil.js';
 import skyggespil from './games/skyggespil.js';
+import puslespil from './games/puslespil.js';
+import taelleleg from './games/taelleleg.js';
+import hvemmangler from './games/hvemmangler.js';
+import moensterleg from './games/moensterleg.js';
 
-const games = [gemmeleg, vendespil, skyggespil];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, taelleleg, hvemmangler, moensterleg];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
+const levels = document.getElementById('levels');
 const homeButton = document.getElementById('home');
 const againButton = document.getElementById('again');
 
@@ -20,6 +25,13 @@ svg.setAttribute('viewBox', `0 0 ${SIZE[0]} ${SIZE[1]}`);
 menu.innerHTML = games.map((game, i) =>
   `<button class="tile" data-game="${i}" aria-label="${game.name}">${game.tile()}</button>`).join('');
 
+// One, two and three stars: the easy, the middle and the hard level.
+const stars = (count) => Array.from({ length: count }, (_, i) =>
+  `<path d="${star}" transform="translate(${50 + (i - (count - 1) / 2) * 30} ${count === 3 && i === 1 ? 40 : 52}) scale(${count === 1 ? 2 : 1.1})"/>`).join('');
+levels.innerHTML = [1, 2, 3].map((count, level) =>
+  `<button class="level" data-level="${level}" aria-label="${count} stjerne${count > 1 ? 'r' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true">${stars(count)}</svg></button>`).join('');
+
+let chosen = null;  // the game whose level is being picked
 let run = null;     // the game being played now
 let lastPraise = -1;
 
@@ -37,14 +49,24 @@ function showMenu() {
   leave();
   svg.innerHTML = meadow();
   menu.hidden = false;
+  levels.hidden = true;
   homeButton.hidden = true;
 }
 
-async function open(game) {
+// After a game is picked, the stars ask how hard it should be.
+function showLevels(game) {
+  chosen = game;
+  menu.hidden = true;
+  levels.hidden = false;
+  homeButton.hidden = false;
+}
+
+async function open(game, level) {
   leave();
   menu.hidden = true;
+  levels.hidden = true;
   homeButton.hidden = false;
-  const mine = { game, alive: true, timers: new Set(), listeners: [] };
+  const mine = { game, level, alive: true, timers: new Set(), listeners: [] };
   run = mine;
 
   // Once the game has been left, nothing it was waiting for ever continues.
@@ -53,6 +75,7 @@ async function open(game) {
   // What a game gets to work with.
   const session = {
     svg,
+    level, // 0, 1 or 2: which of the game's levels to play
     say: (...ids) => whilePlaying(sound.say(...ids)),
     sleep: (ms) => whilePlaying(new Promise((done) => setTimeout(done, ms))),
     later(action, ms) {
@@ -95,9 +118,13 @@ menu.addEventListener('click', (event) => {
   const tile = event.target.closest('.tile');
   if (!tile) return;
   sound.wake(); // must happen inside the tap, or the browser keeps the sound off
-  open(games[tile.dataset.game]);
+  showLevels(games[tile.dataset.game]);
 });
-againButton.addEventListener('click', () => open(run.game));
+levels.addEventListener('click', (event) => {
+  const button = event.target.closest('.level');
+  if (button) open(chosen, Number(button.dataset.level));
+});
+againButton.addEventListener('click', () => open(run.game, run.level));
 homeButton.addEventListener('click', showMenu);
 
 // Sound can be paused by the phone (a call, the lock screen). Any touch brings it back.

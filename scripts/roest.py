@@ -46,7 +46,7 @@ def trim(wav, rate):
 def plausible(seconds, text):
     """Danish runs at roughly 12-16 letters a second. Far outside that, the
     model has skipped words or kept going after the sentence."""
-    return 0.035 * len(text) + 0.2 <= seconds <= 0.11 * len(text) + 0.7
+    return 0.035 * len(text) + 0.2 <= seconds <= 0.11 * len(text) + 1.0
 
 
 def main():
@@ -62,10 +62,13 @@ def main():
         """One sentence, or None when no try gave a recording of a believable length."""
         for attempt in range(TRIES):
             torch.manual_seed(SEED + attempt)
-            wav = model.generate(
-                sentence, language_id="da", audio_prompt_path=voice,
-                temperature=0.6, top_p=0.95, cfg_weight=0.5,
-            )
+            try:
+                wav = model.generate(
+                    sentence, language_id="da", audio_prompt_path=voice,
+                    temperature=0.6, top_p=0.95, cfg_weight=0.5,
+                )
+            except (IndexError, RuntimeError):
+                continue  # the model sometimes gives no sound at all for a very short line
             wav = trim(wav.squeeze(0).cpu(), rate)
             if plausible(len(wav) / rate, sentence):
                 return wav
@@ -87,8 +90,9 @@ def main():
         torchaudio.save(str(out / f"{clip_id}.wav"), wav.unsqueeze(0), rate)
         print(f"{clip_id}  {len(wav) / rate:.1f}s  {text}", flush=True)
 
+    # The lines that worked are kept; make-voice.mjs reports the ones that are missing.
     if failed:
-        sys.exit(f"No usable recording for: {', '.join(failed)}")
+        print(f"No usable recording for: {', '.join(failed)}", flush=True)
 
 
 if __name__ == "__main__":

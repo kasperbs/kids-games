@@ -2,26 +2,32 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Three games for children from about age 3, chosen from a picture menu. They
+Seven games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
-then it ends.
+then it ends. After picking a game the child picks one, two or three stars:
+the easy, the middle or the hard level.
 
-- **Gemmeleg** (hide and seek): animals hide in a garden with their ears and
-  eyes peeking out. The voice asks for one at a time and the child taps where
-  it hides.
+- **Gemmeleg** (hide and seek): animals hide in a garden and peek out. The
+  voice asks for one at a time and the child taps where it hides.
 - **Vendespil** (memory): turn two cards at a time and find two of the same
   animal.
 - **Skyggespil** (shadows): drag each animal to its own shadow, or tap the
   shadow.
+- **Puslespil** (jigsaw): drag the pieces of a picture into place.
+- **Tælleleg** (counting): count the animals and pick the right number.
+- **Hvem mangler?** (who is missing): look at the animals, then work out
+  which one left behind the curtain.
+- **Mønsterleg** (patterns): pick the animal that comes next in the row.
 
-It is laid out for a phone held sideways and also works on a tablet.
+It is laid out for a phone held sideways.
 
 ## How it is put together
 
-- `src/data.js`: the animals, each game's settings and every spoken line.
+- `src/data.js`: the animals, each game's levels and every spoken line.
 - `src/art.js`: all the drawings.
 - `src/app.js`: the menu and what the games share. Each game is one file in
   `src/games/`.
+- `src/choices.js`: the row of cards to choose from, used by the question games.
 
 ## Run it
 

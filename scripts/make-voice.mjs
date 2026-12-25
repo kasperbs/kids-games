@@ -47,8 +47,10 @@ if (Object.keys(todo).length) {
   });
   mkdirSync(audioDir, { recursive: true });
   for (const id of Object.keys(todo)) {
+    if (!existsSync(`${newDir}${id}.wav`)) continue; // the voice model gave up on this line
     execFileSync('afconvert', ['-f', 'm4af', '-d', 'aac', '-b', '64000', `${newDir}${id}.wav`, `${newDir}${id}.m4a`]);
     renameSync(`${newDir}${id}.m4a`, `${audioDir}${id}.m4a`);
+    said[id] = todo[id];
   }
   rmSync(newDir, { recursive: true });
 }
@@ -57,5 +59,12 @@ if (Object.keys(todo).length) {
 for (const file of readdirSync(audioDir)) {
   if (file.endsWith('.m4a') && !(file.slice(0, -4) in clips)) rmSync(`${audioDir}${file}`);
 }
-writeFileSync(notes, `${JSON.stringify(clips, null, 2)}\n`);
-console.log(`\n${Object.keys(todo).length} sound files made, ${Object.keys(clips).length} in audio/`);
+// The notes list only the lines that have a sound file, in the order of data.js.
+const made = Object.fromEntries(Object.entries(clips).filter(([id, text]) => said[id] === text));
+writeFileSync(notes, `${JSON.stringify(made, null, 2)}\n`);
+const missing = Object.keys(clips).filter((id) => !(id in made));
+console.log(`\n${Object.keys(made).length} of ${Object.keys(clips).length} lines have a sound file`);
+if (missing.length) {
+  console.error(`No sound file for: ${missing.join(', ')}`);
+  process.exit(1);
+}

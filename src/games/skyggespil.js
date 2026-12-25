@@ -22,11 +22,11 @@ export default {
 
   play(s) {
     const { svg } = s;
+    const rounds = shadows.levels[s.level];
     svg.innerHTML = room('#fff1cf', '#f3d9a4', 560) + `<g class="wall"></g><g class="floor"></g>`;
     const wall = svg.querySelector('.wall');
     const floor = svg.querySelector('.floor');
 
-    let deck;           // animals that have not had their turn in this game
     let round = 0;
     let shades;         // animal id -> { x, el, filled }
     let queue;          // animals still to come in this round
@@ -41,7 +41,7 @@ export default {
     }
 
     function startRound() {
-      const picks = deck.splice(0, shadows.rounds[round]);
+      const picks = shuffle(animals.map((animal) => animal.id)).slice(0, rounds[round]);
       const order = shuffle(picks);
       shades = new Map();
       wall.innerHTML = order.map((id, i) => {
@@ -105,7 +105,7 @@ export default {
       wall.classList.remove('gone');
       floor.classList.remove('gone');
       round++;
-      if (round === shadows.rounds.length) return s.finale('skyg-slut');
+      if (round === rounds.length) return s.finale('skyg-slut');
       await s.say('skyg-flere');
       startRound();
     }
@@ -121,6 +121,7 @@ export default {
       if (event.target.closest('.mover') === mover.el) {
         const [x, y] = point(event);
         drag = { pointer: event.pointerId, dx: mover.x - x, dy: mover.y - y };
+        svg.setPointerCapture(event.pointerId);
         mover.el.classList.remove('glide');
         s.cancel(reminder);
         return;
@@ -151,7 +152,6 @@ export default {
     s.on('pointercancel', letGo);
 
     (async () => {
-      deck = shuffle(animals.map((animal) => animal.id));
       await s.sleep(300);
       await s.say('skyg-intro');
       startRound();
