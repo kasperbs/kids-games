@@ -1,0 +1,336 @@
+// Plays the games from the menu to their endings in headless Chrome, the way a
+// child would, and saves screenshots in tests/shots/. Needs macOS with Google
+// Chrome, and the site being served (see README.md).
+//
+//   node tests/playall.mjs [size] [name for the screenshots] [game numbers]
+//   node tests/playall.mjs                    every game, phone size, middle level
+//   node tests/playall.mjs 844x390 phone 0,2  only the first and the third game
+//
+// It ends with PASSED or FAILED, and with an error code when it failed.
+// Game numbers follow the order of the menu, from 0. Settings by environment:
+//   LEVEL=0|1|2   which star level to play (default 1, the middle one)
+//   AGAIN=1       also press play-again after the ending
+//   SITE=<url>    play another address than the local one
+//
+// Each game has a driver below. A driver may read the page to know the right
+// answer; it must only act through taps and drags.
+import { spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+
+const OUT = new URL('./shots/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+const [W, H] = (process.argv[2] || '844x390').split('x').map(Number);
+const TAG = process.argv[3] || 'phone';
+const PORT = Number(process.env.CDP_PORT || 9333);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
+  '--headless=new', `--remote-debugging-port=${PORT}`, `--window-size=${W},${H}`,
+  `--user-data-dir=${mkdtempSync(tmpdir() + '/playtest-')}`,
+  '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--mute-audio', 'about:blank',
+], { stdio: 'ignore' });
+
+let ws, nextId = 1;
+const pending = new Map();
+const problems = [];
+const log = [];
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = nextId++;
+  pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+  return r.result.value;
+};
+const shot = async (name) => {
+  const { data } = await send('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(`${OUT}${TAG}-${name}.png`, Buffer.from(data, 'base64'));
+};
+const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
+const click = async (x, y) => { await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); };
+const drag = async (x0, y0, x1, y1) => {
+  await mouse('mousePressed', x0, y0);
+  for (let i = 1; i <= 10; i++) {
+    await mouse('mouseMoved', x0 + ((x1 - x0) * i) / 10, y0 + ((y1 - y0) * i) / 10, { buttons: 1 });
+    await sleep(20);
+  }
+  await mouse('mouseReleased', x1, y1);
+};
+const finaleUp = () => evaluate(`!!document.querySelector('.finale')`);
+
+// ---------- gemmeleg ----------
+async function gemmeleg(tag) {
+  const board = () => evaluate(`(async () => {
+    const { spotGeo } = await import('/src/art.js');
+    return Object.keys(spotGeo).map((id) => {
+      const slot = document.querySelector('.spot[data-spot="' + id + '"] .slot');
+      const m = /translate\\(([-\\d.]+)px, ([-\\d.]+)px\\)/.exec(slot.style.transform) || [];
+      const g = spotGeo[id];
+      const r = document.querySelector('.spot[data-spot="' + id + '"] .cover').getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height * 0.6);
+      const hits = top && top.closest('[data-spot]') ? top.closest('[data-spot]').dataset.spot : null;
+      const found = g.side ? +m[1] === g.edge + 100 : +m[2] === g.edge - 78;
+      return { id, here: !slot.classList.contains('away') && !!slot.querySelector('.animal').innerHTML, found,
+               x: r.x + r.width / 2, y: r.y + r.height * 0.6, hits,
+               wobbling: !!document.querySelector('.spot[data-spot="' + id + '"] .cover.wobble') };
+    });
+  })()`);
+  let seen = 0, turn = 0, wobbleTested = false;
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const b = await board();
+    const hiding = b.filter((s) => s.here && !s.found);
+    const present = b.filter((s) => s.here);
+    if (!hiding.length) { await sleep(400); continue; }
+    if (present.length !== seen) {
+      seen = present.length;
+      await sleep(2500);
+      await shot(`${tag}-round-${seen}`);
+      if (!wobbleTested) {
+        const empty = b.find((s) => !s.here);
+        await click(empty.x, empty.y);
+        await sleep(120);
+        log.push(`  empty tap on ${empty.id}: wobble=${(await board()).find((s) => s.id === empty.id).wobbling}`);
+        wobbleTested = true;
+        await sleep(700);
+      }
+    }
+    const pick = hiding[turn++ % hiding.length];
+    if (pick.hits !== pick.id) log.push(`  !! middle of ${pick.id} is covered by ${pick.hits}`);
+    await click(pick.x, pick.y);
+    await sleep(900);
+    const now = (await board()).find((s) => s.id === pick.id);
+    log.push(`  tap ${pick.id}: ${now.found ? 'FOUND' : 'not the one asked for'}`);
+    await sleep(now.found ? 6500 : 4200);
+  }
+}
+
+// ---------- vendespil ----------
+async function vendespil(tag) {
+  const state = () => evaluate(`({
+    gone: document.querySelector('.table').classList.contains('gone'),
+    cards: [...document.querySelectorAll('.card')].map((c) => { const r = c.getBoundingClientRect(); return {
+      i: +c.dataset.card, animal: c.dataset.animal, up: c.classList.contains('up'), won: !!c.querySelector('.flip.won'),
+      x: r.x + r.width / 2, y: r.y + r.height / 2 }; }) })`);
+  let mismatchTested = false, dealt = 0;
+  const deadline = Date.now() + 240000;
+  await sleep(1200);
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const st = await state();
+    const down = st.cards.filter((c) => !c.up);
+    if (st.gone || !down.length) { await sleep(500); continue; }
+    if (st.cards.length !== dealt) { dealt = st.cards.length; await sleep(900); await shot(`${tag}-${dealt}-cards`); }
+    if (!mismatchTested) {
+      const a = down[0], b = down.find((c) => c.animal !== a.animal);
+      await click(a.x, a.y); await sleep(450); await click(b.x, b.y); await sleep(700);
+      let now = (await state()).cards;
+      const bothUp = now[a.i].up && now[b.i].up;
+      await shot(`${tag}-two-different`);
+      await sleep(2300);
+      now = (await state()).cards;
+      log.push(`  two different cards: both face up=${bothUp}, turned back=${!now[a.i].up && !now[b.i].up}`);
+      mismatchTested = true;
+      continue;
+    }
+    const a = down[0], b = down.find((c) => c.animal === a.animal && c.i !== a.i);
+    await click(a.x, a.y); await sleep(450); await click(b.x, b.y); await sleep(1100);
+    const now = (await state()).cards;
+    const ok = now.length === st.cards.length && now[a.i]?.won && now[b.i]?.won;
+    log.push(`  pair of ${a.animal}: ${ok ? 'MATCHED' : 'not registered (or round already changed)'}`);
+  }
+}
+
+// ---------- skyggespil ----------
+async function skyggespil(tag) {
+  const state = () => evaluate(`(() => {
+    const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const movers = [...document.querySelectorAll('.mover')];
+    const last = movers[movers.length - 1];
+    const waiting = last && !last.querySelector('.animal.cheer') ? { animal: last.dataset.animal, ...box(last.querySelector('circle')) } : null;
+    return { placed: document.querySelectorAll('.mover .animal.cheer').length, waiting,
+      shades: [...document.querySelectorAll('.shade')].map((s) => ({ animal: s.dataset.animal, ...box(s) })) };
+  })()`);
+  let wrongTested = false, dragTested = false, missTested = false, shown = 0;
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const st = await state();
+    if (!st.waiting || !st.shades.length) { await sleep(400); continue; }
+    await sleep(700);
+    if (st.shades.length !== shown) { shown = st.shades.length; await sleep(600); await shot(`${tag}-${shown}-shadows`); }
+    const me = (await state()).waiting;
+    if (!me) continue;
+    const right = st.shades.find((s) => s.animal === me.animal);
+    if (!wrongTested) {
+      const wrong = st.shades.find((s) => s.animal !== me.animal);
+      await click(wrong.x, wrong.y); await sleep(700);
+      log.push(`  tap on the wrong shadow: animal stays put=${(await state()).placed === st.placed}`);
+      wrongTested = true;
+      await sleep(1800);
+    }
+    if (!missTested) {
+      await drag(me.x, me.y, me.x + 250, me.y - 40); await sleep(900);
+      const back = (await state()).waiting;
+      log.push(`  dragged to nowhere: animal glides back=${Math.abs(back.x - me.x) < 3 && Math.abs(back.y - me.y) < 3}`);
+      missTested = true;
+    }
+    if (!dragTested) {
+      await drag(me.x, me.y, right.x + 30, right.y + 40);
+      dragTested = true;
+      await sleep(600);
+      await shot(`${tag}-dragged`);
+      log.push(`  drag ${me.animal} to its shadow: ${(await state()).placed === st.placed + 1 ? 'PLACED' : 'not placed'}`);
+    } else {
+      await click(right.x, right.y); await sleep(900);
+      log.push(`  tap the shadow of ${me.animal}: ${(await state()).placed === st.placed + 1 ? 'PLACED' : 'not placed'}`);
+    }
+    await sleep(1500);
+  }
+}
+
+
+// ---------- puslespil ----------
+async function puslespil(tag) {
+  const state = () => evaluate(`(() => {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    return { pieces: [...document.querySelectorAll('.piece')].map((p) => ({ i: +p.dataset.piece, placed: p.classList.contains('placed'), ...mid(p.querySelector('.edge')) })),
+             cells: [...document.querySelectorAll('.cell')].map((c) => ({ i: +c.dataset.cell, ...mid(c) })) };
+  })()`);
+  let missTested = false, shown = 0;
+  const deadline = Date.now() + 300000;
+  await sleep(1500);
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const st = await state();
+    const loose = st.pieces.filter((p) => !p.placed);
+    if (!loose.length || !st.cells.length) { await sleep(500); continue; }
+    if (st.pieces.length !== shown) { shown = st.pieces.length; await sleep(1200); await shot(`${tag}-${shown}-pieces`); continue; }
+    const piece = loose[0];
+    if (!missTested) {
+      const wrong = st.cells.find((c) => c.i !== piece.i);
+      await drag(piece.x, piece.y, wrong.x, wrong.y); await sleep(800);
+      const back = (await state()).pieces.find((p) => p.i === piece.i);
+      log.push(`  piece dropped on the wrong place: goes back=${!back.placed && Math.abs(back.x - piece.x) < 3 && Math.abs(back.y - piece.y) < 3}`);
+      missTested = true;
+      continue;
+    }
+    const home = st.cells.find((c) => c.i === piece.i);
+    await drag(piece.x, piece.y, home.x + 25, home.y - 20); await sleep(600);
+    const now = (await state()).pieces.find((p) => p.i === piece.i);
+    if (!now || !now.placed) log.push(`  !! piece ${piece.i} was not placed`);
+    if (loose.length === 1) { log.push(`  ${st.pieces.length} pieces: all placed`); await shot(`${tag}-${shown}-done`); }
+  }
+}
+
+// ---------- games with cards to choose from ----------
+const choices = () => evaluate(`[...document.querySelectorAll('.choice')].map((c) => { const r = c.getBoundingClientRect(); return { key: c.dataset.key, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+
+async function answer(tag, name, rightKey, state) {
+  const cards = await choices();
+  if (!state.wrongTested) {
+    const wrong = cards.find((c) => c.key !== String(rightKey));
+    await click(wrong.x, wrong.y); await sleep(600);
+    log.push(`  wrong card: question stays=${(await choices()).length === cards.length}`);
+    state.wrongTested = true;
+    await sleep(2500);
+  }
+  const right = cards.find((c) => c.key === String(rightKey));
+  if (!right) { log.push(`  !! no card for the right answer ${rightKey} among ${cards.map((c) => c.key)}`); await sleep(1500); return; }
+  if (!state.shot) { await shot(`${tag}-question`); state.shot = true; }
+  await click(right.x, right.y); await sleep(700);
+  log.push(`  ${name}: answered ${rightKey}: ${(await choices()).length === 0 || (await choices()).some((c, i) => c.key !== cards[i]?.key) ? 'ACCEPTED' : 'accepted, cards cleared later'}`);
+}
+
+async function taelleleg(tag) {
+  const st = {};
+  const deadline = Date.now() + 300000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    const n = await evaluate(`document.querySelectorAll('.counted').length`);
+    if (!(await choices()).length || !n) { await sleep(400); continue; }
+    await sleep(900);
+    await answer(tag, `${n} animals`, n, st);
+    // wait for the counting to finish and the next question to replace this one
+    for (let i = 0; i < 60 && (await choices()).length; i++) await sleep(400);
+  }
+}
+
+
+// One driver per game, in the order of the menu.
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['taelleleg', taelleleg]];
+// Which games to play: the numbers given, or all of them.
+const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
+
+try {
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page'); } catch {}
+  }
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r));
+  ws.addEventListener('message', ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.id) {
+      const p = pending.get(msg.id); pending.delete(msg.id);
+      msg.error ? p.reject(new Error(msg.error.message)) : p.resolve(msg.result);
+    } else if (msg.method === 'Runtime.exceptionThrown') {
+      problems.push('EXCEPTION ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
+    } else if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
+      problems.push(`console.${msg.params.type} ` + msg.params.args.map((a) => a.value ?? a.description).join(' '));
+    } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+      problems.push('LOG ' + msg.params.entry.text + ' ' + (msg.params.entry.url || ''));
+    }
+  });
+  await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: process.env.SITE || 'http://127.0.0.1:8765/index.html' });
+  await sleep(1500);
+  await shot('menu');
+
+  const tileCount = await evaluate(`document.querySelectorAll('#menu .tile').length`);
+  if (tileCount !== drivers.length) log.push(`!! the menu has ${tileCount} games but there are ${drivers.length} drivers`);
+
+  for (const n of WHICH) {
+    const [name, play] = drivers[n];
+    log.push(`${name}:`);
+    const tiles = await evaluate(`[...document.querySelectorAll('#menu .tile')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
+    await click(...tiles[n]);
+    await sleep(500);
+    if (n === WHICH[0]) await shot('stars');
+    const stars = await evaluate(`[...document.querySelectorAll('#levels .level')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
+    await click(...stars[Number(process.env.LEVEL || 1)]);
+    await sleep(600);
+    await play(name);
+    const ended = await finaleUp();
+    await sleep(1500);
+    await shot(`${name}-finale`);
+    let again = false;
+    for (let i = 0; i < 24 && !again; i++) { await sleep(500); again = await evaluate(`!document.getElementById('again').hidden`); }
+    log.push(`  ending reached: ${ended}; play-again button shown: ${again}`);
+    if (process.env.AGAIN) {
+      const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      await click(...btn);
+      await sleep(7000);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot').length > 0`)}`);
+    }
+    const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    await click(...home);
+    await sleep(500);
+    log.push(`  home button: back at the menu=${await evaluate(`!document.getElementById('menu').hidden && document.getElementById('again').hidden`)}`);
+  }
+  console.log(log.join('\n'));
+  const unique = [...new Set(problems)];
+  console.log(unique.length ? `PROBLEMS (${problems.length}):\n` + unique.slice(0, 12).join('\n') : 'no console errors or warnings');
+  // The run fails when a check went wrong, an ending was not reached, or the page logged a problem.
+  const wrong = log.filter((line) => /!!|=false|: false|not placed|not registered/.test(line));
+  if (wrong.length || unique.length) {
+    console.log(`\nFAILED: ${wrong.length} check(s) went wrong, ${unique.length} problem(s) logged by the page`);
+    process.exitCode = 1;
+  } else {
+    console.log('\nPASSED');
+  }
+} finally {
+  chrome.kill();
+}
+process.exit();

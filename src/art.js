@@ -319,10 +319,6 @@ export const numberCard = (n) => {
   return paper('#ffffff', '#e3dccd') + letter(n, 40, 200) + dots;
 };
 
-// An empty card with a question mark: something belongs here.
-export const blankCard = () =>
-  paper('#fff8e6', '#d9b36a', 'stroke-dasharray="18 14"') + letter('?', 70, 210);
-
 // ---------- the jigsaw picture ----------
 
 // The side of the square picture that the jigsaw is cut from.
@@ -344,14 +340,3 @@ export const picture = (id) =>
   tuft(250, 640) + tuft(430, 645) + tuft(40, 500) + tuft(620, 640) +
   `<ellipse cx="330" cy="612" rx="130" ry="16" fill="#3d7a2c" opacity=".25"/>` +
   `<g transform="translate(330 300) scale(1.75)">${animalArt[id]()}</g>`;
-
-// ---------- the curtain ----------
-
-// A stage curtain that hangs from (0,0) and covers a width and a height.
-export const curtain = (width, height) =>
-  `<rect x="0" y="${-height}" width="${width}" height="${height * 2 - 50}" fill="#d9534f"/>` +
-  Array.from({ length: Math.ceil(width / 140) }, (_, i) =>
-    `<rect x="${i * 140 + 90}" y="${-height}" width="50" height="${height * 2 - 50}" fill="#c2423f"/>` +
-    `<circle cx="${i * 140 + 70}" cy="${height - 50}" r="70" fill="#d9534f"/>`).join('') +
-  `<rect x="0" y="${height - 70}" width="${width}" height="14" fill="#ffd95a"/>`;
-

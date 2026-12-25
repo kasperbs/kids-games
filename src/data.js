@@ -62,19 +62,6 @@ export const counting = {
   ],
 };
 
-// Hvem mangler? (who is missing): how many animals stand in the row in each round.
-export const missing = { levels: [[3, 3, 4, 4], [3, 4, 4, 5], [4, 5, 5, 5]] };
-
-// Mønsterleg (patterns): one pattern per round. Each letter is an animal, and
-// the last one is left for the child to find.
-export const patterns = {
-  levels: [
-    ['ABABA', 'ABABAB', 'ABABA', 'ABABAB'],
-    ['ABABAB', 'ABABA', 'AABAAB', 'ABBABB', 'ABCABC'],
-    ['AABAAB', 'ABBABB', 'ABCABC', 'ABCABCA', 'AABBAAB'],
-  ],
-};
-
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -101,15 +88,6 @@ export const clips = {
 
   'tael-intro': 'Tælleleg! Kan du tælle dyrene?',
   'tael-slut': 'Hurra! Du er god til at tælle!',
-
-  'mangl-intro': 'Hvem mangler? Se godt på dyrene!',
-  'mangl-se': 'Se godt på dyrene!',
-  'mangl-hvem': 'Hvem mangler?',
-  'mangl-slut': 'Hurra! Du huskede dem alle sammen!',
-
-  'moen-intro': 'Mønsterleg! Hvad kommer nu?',
-  'moen-hvad': 'Hvad kommer nu?',
-  'moen-slut': 'Hurra! Du fandt alle mønstrene!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -125,7 +103,6 @@ for (const { id, name, plural } of animals) {
   clips[`skygge-${id}`] = `Find ${name}s skygge!`;
   clips[`saml-${id}`] = `Du samlede ${name}!`;
   clips[`mange-${id}`] = `Hvor mange ${plural} kan du se?`;
-  clips[`var-${id}`] = `Det var ${name}!`;
 }
 for (const { id, where } of hideSeek.spots) {
   clips[`sted-${id}`] = `Den gemte sig ${where}.`;
