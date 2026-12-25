@@ -97,8 +97,7 @@ body {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
-.table, .wall, .floor, .board, .pieces, .field, .row { transition: opacity .4s; }
-.bounce { animation: hop .5s ease-in-out; }
+.table, .wall, .floor, .board, .pieces, .field { transition: opacity .4s; }
 .gone { opacity: 0; }
 
 /* ---------- vendespil ---------- */
@@ -135,9 +134,6 @@ body {
 }
 .piece.placed .edge { stroke-opacity: .55; }
 
-/* ---------- hvem mangler ---------- */
-
-.drape { transition: transform .7s ease-in-out; }
 
 /* ---------- celebrations ---------- */
 

@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Seven games for children of about 3 to 5, chosen from a picture menu. They
+Five games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -15,11 +15,24 @@ the easy, the middle or the hard level.
   shadow.
 - **Puslespil** (jigsaw): drag the pieces of a picture into place.
 - **Tælleleg** (counting): count the animals and pick the right number.
-- **Hvem mangler?** (who is missing): look at the animals, then work out
-  which one left behind the curtain.
-- **Mønsterleg** (patterns): pick the animal that comes next in the row.
 
-It is laid out for a phone held sideways.
+It is laid out for a phone held sideways. `Plan.md` describes the games that
+are planned next.
+
+## Rules every game follows
+
+- **No reading.** Nothing on screen needs reading, and that includes digits.
+  Everything is said aloud in Danish.
+- **Nobody loses.** A wrong move wobbles or glides back. No points, timers,
+  lives or streaks.
+- **Short, with a real ending.** A game is a few rounds of one to two minutes
+  in total and ends with `s.finale(...)`. It never loops by itself.
+- **Forgiving fingers.** Big targets. A drag that ends near the right place
+  counts. Where it makes sense, a tap does the same as a drag.
+- **Phone held sideways.** The scene is 2000 x 920 units. Keep the top left
+  corner (about 180 x 180 units) free for the home button.
+- **Three levels.** One, two and three stars, each a full game. One star suits
+  a three-year-old, three stars stretches a five-year-old.
 
 ## How it is put together
 
@@ -36,6 +49,63 @@ It is a static site with no build step. Serve the folder and open it:
     python3 -m http.server 8765
 
 Then open http://127.0.0.1:8765
+
+## Test it
+
+With the site being served, this plays every game from the menu to its
+ending in a headless Chrome and saves screenshots in `tests/shots/`:
+
+    node tests/playall.mjs
+
+It plays the middle level and ends with PASSED or FAILED. To cover all three
+levels:
+
+    LEVEL=0 node tests/playall.mjs && LEVEL=1 node tests/playall.mjs && LEVEL=2 node tests/playall.mjs
+
+It cannot hear, so new spoken lines still need a person to listen.
+
+## Add a game
+
+1. **Settings and spoken lines** go in `src/data.js`: an exported object with
+   `levels` (three lists of rounds), and the lines in `clips`.
+2. **Drawings** go in `src/art.js`, as functions that return SVG text. Animals
+   are drawn around the middle of the head: `animalArt[id]()` reaches from
+   about -164 (rabbit ears) to +178 (feet), and is about 190 wide.
+   `animalArt[id](false)` draws the head only.
+3. **The game** is one file in `src/games/` with a default export:
+   `{ name, tile: () => svgText, play(s) {} }`. `tile` is the picture on the
+   menu. `play` draws into `s.svg` and runs the game.
+4. **Register it** in the `games` list in `src/app.js`. The order of the list
+   is the order of the menu.
+5. **Sound files:** run `node scripts/make-voice.mjs` (see below).
+6. **Test driver:** add a driver for the game to `tests/playall.mjs`, at the
+   same place in its `drivers` list as the game has in the menu. Then run the
+   three-level command above.
+7. **This file:** add the game to the list at the top.
+
+What `play(s)` gets to work with:
+
+| | |
+|---|---|
+| `s.svg` | the scene to draw in |
+| `s.level` | 0, 1 or 2: which level was picked |
+| `s.say(...clipIds)` | speak clips in a row; a newer call cuts an older one short; resolves `true` if it finished |
+| `s.sleep(ms)`, `s.later(fn, ms)`, `s.cancel(timer)` | waiting; all of them stop when the game is left |
+| `s.on(type, handler)` | listen on the scene; removed when the game is left |
+| `s.praise()` | the id of a random praise clip |
+| `s.sparkle(x, y)` | a burst of stars |
+| `s.finale(endClip)` | the ending: animals cheer, confetti, then the play-again button |
+
+Use only these for waiting and listening, so that a game stops cleanly when
+the child presses home.
+
+Things that have bitten before:
+
+- The voice model crashes on a line of only two letters and is weakest on
+  one-word lines. Prefer lines of three words or more.
+- Things that pop in use the CSS class `dealt`. Remove it before starting
+  another animation on the same element (`replay(el, name, ['dealt'])`).
+- An invisible element still catches taps. Give it `pointer-events: none`.
 
 ## Change what is said
 
