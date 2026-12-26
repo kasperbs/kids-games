@@ -434,6 +434,123 @@ export const bathroom = () => {
     `<ellipse cx="1000" cy="856" rx="330" ry="46" fill="#7cc4a4"/><ellipse cx="1000" cy="852" rx="290" ry="34" fill="#9ad8bc"/>`;
 };
 
+// ---------- clothes ----------
+
+const YELLOW = ['#ffd034', '#cf9a10'];
+const boot = (shape, more = '') => both(`<g stroke-width="3" stroke-linejoin="round">${shape}</g>${more}`);
+
+// Drawn around the point where the piece sits on the body (see `fit`).
+export const clothesArt = {
+  regnhat: () =>
+    `<path d="M-40 2 C-42 -62 42 -62 40 2 Z" fill="${YELLOW[0]}" stroke="${YELLOW[1]}" stroke-width="3"/>` +
+    `<path d="M-64 10 Q-40 -14 0 -14 Q40 -14 64 10 Q34 20 0 12 Q-34 20 -64 10 Z" fill="${YELLOW[0]}" stroke="${YELLOW[1]}" stroke-width="3" stroke-linejoin="round"/>` +
+    line('M-22 -34 Q-16 -42 -6 -44', '#fff3b8', 6),
+  regnjakke: () =>
+    `<path d="M-30 -50 C-62 -40 -70 0 -67 29 Q0 41 67 29 C70 0 62 -40 30 -50 Q0 -34 -30 -50 Z" fill="${YELLOW[0]}" stroke="${YELLOW[1]}" stroke-width="3" stroke-linejoin="round"/>` +
+    `<path d="M-32 -50 Q0 -30 32 -50 L24 -34 Q0 -18 -24 -34 Z" fill="#ffe27a" stroke="${YELLOW[1]}" stroke-width="3" stroke-linejoin="round"/>` +
+    line('M0 -24 V34', YELLOW[1], 3) + both(line('M-50 10 H-24', YELLOW[1], 5)) +
+    [-14, 4, 22].map((y) => `<circle cx="9" cy="${y}" r="5" fill="#4f7fb0"/>`).join(''),
+  gummistoevler: () => boot(
+    `<path d="M-43 -26 H-13 V18 H-50 Q-58 4 -43 -2 Z" fill="#e5533d" stroke="#a93423"/>` +
+    `<path d="M-45 -28 H-11 V-18 H-45 Z" fill="#ff8a76" stroke="#a93423"/><path d="M-54 14 H-11 V22 H-54 Z" fill="#7c2417" stroke="#7c2417"/>`),
+  hue: () =>
+    `<circle cy="-56" r="15" fill="#fff" stroke="#c9d6e2" stroke-width="3"/>` +
+    `<path d="M-43 2 C-46 -60 46 -60 43 2 Z" fill="#e5533d" stroke="#a93423" stroke-width="3"/>` +
+    line('M-36 -22 L-24 -32 L-12 -22 L0 -32 L12 -22 L24 -32 L36 -22', '#fff', 5) +
+    `<rect x="-49" y="-10" width="98" height="24" rx="12" fill="#ff8a76" stroke="#a93423" stroke-width="3"/>`,
+  halstoerklaede: () =>
+    `<path d="M12 8 L38 4 L44 58 L20 62 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="3" stroke-linejoin="round"/>` +
+    line('M17 36 L41 32 M19 48 L43 44', '#fff', 5) + line('M23 62 V70 M31 61 V69 M39 60 V68', '#2f6f9c', 4) +
+    `<path d="M-46 -12 Q0 14 46 -12 Q56 0 46 10 Q0 36 -46 10 Q-56 0 -46 -12 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="3" stroke-linejoin="round"/>` +
+    line('M-28 -2 L-32 15 M-8 4 L-9 21 M12 4 L14 20', '#fff', 6),
+  vinterstoevler: () => boot(
+    `<path d="M-43 -22 H-13 V18 H-50 Q-58 4 -43 -2 Z" fill="#8a5a2b" stroke="#5c3a19"/><path d="M-54 14 H-11 V22 H-54 Z" fill="#4a2c13" stroke="#4a2c13"/>`,
+    [-42, -32, -22, -13].map((x) => `<circle cx="${x}" cy="-24" r="8" fill="#fff8ea" stroke="#d9c9ab" stroke-width="2"/>`).join('') +
+    line('M-38 -6 H-20 M-40 3 H-22', '#ffd95a', 3.5)),
+  solhat: () =>
+    `<ellipse cy="4" rx="74" ry="15" fill="#f3d48a" stroke="#c49a45" stroke-width="3"/>` +
+    `<path d="M-36 2 C-38 -54 38 -54 36 2 Q0 12 -36 2 Z" fill="#f3d48a" stroke="#c49a45" stroke-width="3"/>` +
+    `<path d="M-36 -12 Q0 -2 36 -12 L36 2 Q0 12 -36 2 Z" fill="#ff8fb3"/>` +
+    line('M-62 6 Q0 22 62 6 M-20 -32 Q0 -38 20 -32', '#d9b364', 3),
+  solbriller: () =>
+    line('M-10 -5 Q0 -13 10 -5', '#ff5f8f', 6) + both(line('M-46 -6 L-60 -10', '#ff5f8f', 6)) +
+    both(`<circle cx="-26" cy="0" r="20" fill="#33415e" stroke="#ff5f8f" stroke-width="6"/>` + line('M-36 -4 Q-32 -12 -24 -13', '#9fb4d8', 5)),
+  sandaler: () => boot(
+    `<path d="M-54 12 Q-54 6 -46 6 H-14 Q-8 6 -8 12 V20 H-54 Z" fill="#b9824c" stroke="#7d5230"/>`,
+    line('M-46 8 Q-42 -12 -28 8 M-34 8 Q-24 -12 -14 8', '#3f9a8c', 7) + `<circle cx="-31" cy="0" r="5" fill="#ffd95a"/>`),
+};
+
+// Where each kind of piece sits on an animal: x, y and size. All animals have
+// the same body, so only what goes on the head differs.
+const BODY_FIT = { feet: [0, 158, 1], body: [0, 108, 1], neck: [0, 62, 1] };
+const HEAD_FIT = {
+  kat: { hat: [0, -40, 1], eyes: [0, -6, 1] },
+  hund: { hat: [0, -40, 1], eyes: [0, -8, 1] },
+  kanin: { hat: [0, -38, 0.95], eyes: [0, -6, 0.88] },
+  mus: { hat: [0, -36, 0.95], eyes: [0, -6, 0.88] },
+  raev: { hat: [0, -42, 1], eyes: [0, -12, 1.02] },
+  fro: { hat: [0, -75, 0.95], eyes: [0, -48, 1.3] },
+};
+export const fit = (animal, slot) => BODY_FIT[slot] ?? HEAD_FIT[animal][slot];
+
+// From the innermost layer to the outermost.
+export const SLOTS = ['feet', 'body', 'neck', 'eyes', 'hat'];
+
+// A piece of clothing in its place on an animal, in the animal's coordinates.
+export function worn(animal, { id, slot }) {
+  const [x, y, size] = fit(animal, slot);
+  return `<g transform="translate(${x} ${y}) scale(${size})">${clothesArt[id]()}</g>`;
+}
+
+// ---------- the room with a window ----------
+
+const WINDOW = [225, 60, 700, 500]; // x, y, width, height
+
+const falling = (count, draw, slowest) => Array.from({ length: count }, (_, i) => {
+  // Spread evenly, but not in an order the eye can see.
+  const x = WINDOW[0] + ((i * 0.618) % 1) * WINDOW[2];
+  const time = slowest * (0.7 + 0.3 * ((i * 0.37) % 1));
+  return `<g transform="translate(${Math.round(x)} ${WINDOW[1] - 30})"><g class="falling" style="--t:${time.toFixed(2)}s;--d:${(-time * ((i * 0.77) % 1)).toFixed(2)}s">${draw(i)}</g></g>`;
+}).join('');
+
+const outside = {
+  regn: () =>
+    `<rect x="200" y="40" width="760" height="540" fill="#a9bccb"/><ellipse cx="380" cy="560" rx="420" ry="120" fill="#7fae78"/><ellipse cx="860" cy="570" rx="380" ry="110" fill="#729f6c"/>` +
+    [[340, 130, 1.3], [620, 110, 1.5], [850, 140, 1.2]].map(([x, y, k]) =>
+      `<g transform="translate(${x} ${y}) scale(${k})" fill="#7d90a1"><ellipse rx="90" ry="34"/><ellipse cx="-40" cy="-22" rx="46" ry="32"/><ellipse cx="24" cy="-30" rx="56" ry="40"/></g>`).join('') +
+    `<ellipse cx="330" cy="520" rx="70" ry="13" fill="#9cc3dc"/><ellipse cx="840" cy="528" rx="60" ry="12" fill="#9cc3dc"/>` +
+    falling(34, () => line('M0 0 L-6 34', '#3f86b5', 6), 1),
+  sne: () =>
+    `<rect x="200" y="40" width="760" height="540" fill="#b9d3e8"/><ellipse cx="380" cy="570" rx="420" ry="140" fill="#fff"/><ellipse cx="860" cy="580" rx="380" ry="130" fill="#eef5fb"/>` +
+    [[300, 440, 1], [860, 430, 1.15]].map(([x, y, k]) =>
+      `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-9" y="20" width="18" height="34" fill="#7d5332"/><path d="M0 -110 L52 -30 H26 L64 28 H-64 L-26 -30 H-52 Z" fill="#4f8a6a"/><path d="M0 -110 L26 -70 Q0 -56 -26 -70 Z M-52 -30 L-30 -62 Q0 -38 30 -62 L52 -30 Q0 -12 -52 -30 Z" fill="#fff"/></g>`).join('') +
+    falling(30, (i) => `<circle r="${7 + (i % 3) * 3}" fill="#fff"/>`, 5),
+  sol: () =>
+    `<rect x="200" y="40" width="760" height="540" fill="#9fdcff"/><ellipse cx="380" cy="560" rx="420" ry="120" fill="#a9dd8f"/><ellipse cx="860" cy="570" rx="380" ry="110" fill="#8fd16f"/>` +
+    `<g transform="translate(790 185)"><g class="sunbeams">${line(Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2;
+      return `M${Math.round(Math.cos(a) * 92)} ${Math.round(Math.sin(a) * 92)} L${Math.round(Math.cos(a) * 122)} ${Math.round(Math.sin(a) * 122)}`;
+    }).join(' '), '#ffd95a', 13)}</g><circle r="74" fill="#ffd95a"/></g>` +
+    cloud(400, 150, 0.8) + flower(300, 500, '#ff8fb3') + flower(850, 505, '#ffffff'),
+};
+
+// The weather is seen through a big window. The wall beside it is for a shelf.
+export const windowRoom = (weather) => {
+  const [x, y, w, h] = WINDOW;
+  return `<defs><clipPath id="rude"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/></clipPath></defs>` +
+    room('#fdeccb', '#dcb98a', 690) + `<rect x="-4000" y="680" width="10000" height="20" fill="#fff8ea"/>` +
+    `<g clip-path="url(#rude)">${outside[weather]()}</g>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20" fill="none" stroke="#fff" stroke-width="26"/>` +
+    line(`M${x + w / 2} ${y} V${y + h}`, '#fff', 16) +
+    `<rect x="${x - 40}" y="${y + h + 4}" width="${w + 80}" height="28" rx="12" fill="#fff" stroke="#e6d3ad" stroke-width="4"/>` +
+    `<ellipse cx="${x + w / 2}" cy="812" rx="330" ry="58" fill="#c9a0dc"/><ellipse cx="${x + w / 2}" cy="808" rx="270" ry="42" fill="#dcc0ea"/>`;
+};
+
+// A shelf plank from x, `width` wide, with its top at y.
+export const plank = (x, y, width) =>
+  `<path d="M${x + 60} ${y + 20} v34 h22 Z M${x + width - 60} ${y + 20} v34 h-22 Z" fill="#a8733c"/>` +
+  `<rect x="${x}" y="${y}" width="${width}" height="24" rx="8" fill="#c98f52" stroke="#a8733c" stroke-width="4"/>`;
+
 // ---------- the jigsaw picture ----------
 
 // The side of the square picture that the jigsaw is cut from.

@@ -147,11 +147,14 @@ nothing is left that cannot be reached.
 
 ## 4. Påklædning (dressing)
 
+**Status.** Built.
+
 **Idea.** The weather is shown and the child dresses the animal for it.
 Everyday logic, done with the hands.
 
 **How it plays.**
-- The backdrop shows the weather: rain, snow or sun.
+- The animal stands indoors by a big window that shows the weather: rain,
+  snow or sun.
 - The animal stands in the middle. Clothes lie on a shelf at the side.
 - The child drags clothes onto the animal. The right ones snap on: a hat on
   the head, a scarf round the neck, a jacket on the body, boots on the feet.

@@ -418,9 +418,68 @@ async function vaskeleg(tag) {
   log.push(`  washed: ${kinds.join(', ')}: as planned=${kinds.join() === Array(animalsWashed).fill(expected).flat().join()}`);
 }
 
+// ---------- påklædning ----------
+async function paaklaedning(tag) {
+  const state = () => evaluate(`import('/src/data.js').then(({ dressing }) => {
+    const field = document.querySelector('.field:not(.gone)');
+    const guest = field?.querySelector('.guest:not(.leaving) .animal');
+    if (!guest) return null;
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const { weather } = field.dataset;
+    return { weather, guest: mid(guest), saysNo: guest.classList.contains('wiggle'),
+      worn: field.querySelectorAll('[data-slot] > g').length,
+      shelf: [...field.querySelectorAll('.mover')].map((m) => ({ id: m.dataset.piece, ...mid(m.querySelector('.pad')),
+        fits: dressing.clothes.find((c) => c.id === m.dataset.piece).weather === weather })) };
+  })`);
+  const level = Number(process.env.LEVEL || 1);
+  const seen = [];
+  const tested = {};
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    let st = await state();
+    if (!st || !st.shelf.some((p) => p.fits)) { await sleep(300); continue; }
+    if (!seen.includes(st.weather)) {
+      seen.push(st.weather);
+      await sleep(1600);
+      st = await state();
+      await shot(`${tag}-${st.weather}`);
+      const expected = [3, 5, 9][level];
+      if (st.shelf.length !== expected) log.push(`  !! ${st.shelf.length} pieces on the shelf, expected ${expected}`);
+      const outside = st.shelf.filter((p) => p.x < 0 || p.x > W || p.y < 0 || p.y > H);
+      if (outside.length) log.push(`  !! outside the screen: ${outside.map((p) => p.id)}`);
+    }
+    const same = (now, piece) => { const p = now.shelf.find((q) => q.id === piece.id); return !!p && Math.abs(p.x - piece.x) < 3 && Math.abs(p.y - piece.y) < 3; };
+    const piece = st.shelf.find((p) => p.fits);
+    if (!tested.miss) {
+      tested.miss = true;
+      await drag(piece.x, piece.y, piece.x - 40, piece.y - 30); await sleep(700);
+      log.push(`  let go in the air: piece glides back=${same(await state(), piece)}`);
+      continue;
+    }
+    const wrong = st.shelf.find((p) => !p.fits);
+    if (wrong && !tested.wrong) {
+      tested.wrong = true;
+      await drag(wrong.x, wrong.y, st.guest.x, st.guest.y); await sleep(200);
+      const { saysNo } = await state();
+      await sleep(700);
+      const now = await state();
+      log.push(`  ${wrong.id} for ${st.weather}: animal says no=${saysNo}, piece goes back=${same(now, wrong) && now.worn === st.worn}`);
+      continue;
+    }
+    // The first piece in a round is dragged, the others are tapped.
+    if (st.worn === 0) await drag(piece.x, piece.y, st.guest.x + 30, st.guest.y - 20); else await click(piece.x, piece.y);
+    await sleep(800);
+    const worn = await evaluate(`document.querySelectorAll('[data-slot] > g').length`);
+    if (worn !== st.worn + 1) log.push(`  !! ${piece.id} was not put on (${st.worn === 0 ? 'drag' : 'tap'})`);
+    if (worn === 3) await shot(`${tag}-${st.weather}-dressed`);
+    await sleep(500);
+  }
+  log.push(`  dressed for ${seen.join(', ')}: all three kinds of weather=${seen.length === 3}`);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -477,7 +536,7 @@ try {
       const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       await click(...btn);
       await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt').length > 0`)}`);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover').length > 0`)}`);
     }
     const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await click(...home);

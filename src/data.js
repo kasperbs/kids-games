@@ -81,6 +81,30 @@ export const washing = {
   ],
 };
 
+// Påklædning (dressing): the kinds of weather, and three pieces of clothing
+// for each. `slot` is where on the body a piece goes. A game has one round for
+// each kind of weather, and the levels say how many pieces that do not fit the
+// weather lie on the shelf in each round.
+export const dressing = {
+  weather: [
+    { id: 'regn', line: 'Det regner!' },
+    { id: 'sne', line: 'Det sner!' },
+    { id: 'sol', line: 'Solen skinner!' },
+  ],
+  clothes: [
+    { id: 'regnhat', name: 'regnhatten', weather: 'regn', slot: 'hat' },
+    { id: 'regnjakke', name: 'regnjakken', weather: 'regn', slot: 'body' },
+    { id: 'gummistoevler', name: 'gummistøvlerne', weather: 'regn', slot: 'feet' },
+    { id: 'hue', name: 'huen', weather: 'sne', slot: 'hat' },
+    { id: 'halstoerklaede', name: 'halstørklædet', weather: 'sne', slot: 'neck' },
+    { id: 'vinterstoevler', name: 'vinterstøvlerne', weather: 'sne', slot: 'feet' },
+    { id: 'solhat', name: 'solhatten', weather: 'sol', slot: 'hat' },
+    { id: 'solbriller', name: 'solbrillerne', weather: 'sol', slot: 'eyes' },
+    { id: 'sandaler', name: 'sandalerne', weather: 'sol', slot: 'feet' },
+  ],
+  levels: [[0, 0, 0], [2, 2, 2], [6, 6, 6]],
+};
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -115,6 +139,9 @@ export const clips = {
   'vask-skum': 'Nu skal skummet skylles af!',
   'vask-toer': 'Tør dyret med håndklædet!',
   'vask-slut': 'Hurra! Alle dyrene er rene!',
+
+  'toej-klar': 'Så er vi klar til at gå ud!',
+  'toej-slut': 'Hurra! Alle dyrene fik tøj på!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -133,6 +160,12 @@ for (const { id, name, plural } of animals) {
 }
 for (const { id, name } of washing.parts) {
   clips[`vask-${id}`] = `Vask ${name}!`;
+}
+for (const { id, line } of dressing.weather) {
+  clips[`vejr-${id}`] = `${line} Hvad skal vi have på?`;
+}
+for (const { id, name } of dressing.clothes) {
+  clips[`paa-${id}`] = `Nu er ${name} på!`;
 }
 for (const { id, where } of hideSeek.spots) {
   clips[`sted-${id}`] = `Den gemte sig ${where}.`;

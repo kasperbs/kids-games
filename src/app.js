@@ -11,8 +11,9 @@ import skyggespil from './games/skyggespil.js';
 import puslespil from './games/puslespil.js';
 import givmad from './games/givmad.js';
 import vaskeleg from './games/vaskeleg.js';
+import paaklaedning from './games/paaklaedning.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
