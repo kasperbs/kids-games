@@ -570,9 +570,11 @@ async function rydop(tag) {
     // Let go between the two boxes, a little nearer to the right one.
     const beside = others.sort((a, b) => Math.abs(a.x - box.x) - Math.abs(b.x - box.x))[0];
     await drag(toy.x, toy.y, box.x + (beside.x - box.x) * 0.4, box.y);
-    await sleep(550);
-    const now = await state();
-    if ((now.boxes.find((b) => b.id === box.id)?.holds ?? 0) !== box.holds + 1) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
+    // It lands after a short glide, which takes longer on a busy computer.
+    let now = await state();
+    const landed = () => (now.boxes.find((b) => b.id === box.id)?.holds ?? 0) === box.holds + 1;
+    for (let i = 0; i < 15 && !landed(); i++) { await sleep(100); now = await state(); }
+    if (!landed()) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
     if (now.toys.length === 0) await shot(`${tag}-${rounds}-tidy`);
   }
   log.push(`  two rooms tidied=${rounds === 2}`);
