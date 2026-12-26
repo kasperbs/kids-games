@@ -192,6 +192,14 @@ body {
 
 .toybox .cheer { animation-iteration-count: 2; }
 
+/* ---------- cykeltur ---------- */
+
+.leap { animation: leap .55s ease-out forwards; }
+@keyframes leap {
+  50% { transform: translate(60px, calc(var(--leap) / 2 - 70px)); }
+  100% { transform: translate(120px, var(--leap)); }
+}
+
 /* ---------- celebrations ---------- */
 
 .spark.pink { fill: #ff8fb3; stroke: #e86a94; }

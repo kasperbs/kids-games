@@ -14,8 +14,9 @@ import vaskeleg from './games/vaskeleg.js';
 import paaklaedning from './games/paaklaedning.js';
 import livret from './games/livret.js';
 import rydop from './games/rydop.js';
+import cykeltur from './games/cykeltur.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning, livret, rydop];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning, livret, rydop, cykeltur];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
@@ -92,6 +93,21 @@ async function open(game, level) {
     on(type, handler) {
       svg.addEventListener(type, handler);
       mine.listeners.push([type, handler]);
+    },
+    // Calls step(seconds since the last time) for every picture the screen
+    // shows, until the function it returns is called or the game is left.
+    frame(step) {
+      let last;
+      let going = true;
+      const next = (now) => {
+        if (!going || !mine.alive) return;
+        // After a long break, such as a locked phone, it carries on where it was.
+        if (last !== undefined) step(Math.min((now - last) / 1000, 0.25));
+        last = now;
+        requestAnimationFrame(next);
+      };
+      requestAnimationFrame(next);
+      return () => { going = false; };
     },
     // The id of a praise clip, never the same one twice in a row.
     praise() {

@@ -83,6 +83,7 @@ function tone(frequency, delay, length, volume = 0.07) {
 
 export const bop = () => tone(196, 0, 0.16);
 export const tick = () => tone(523, 0, 0.09, 0.05);
+export const crunch = () => { tone(330, 0, 0.05); tone(250, 0.06, 0.06); tone(290, 0.13, 0.06); };
 export const chime = () => { tone(659, 0, 0.3); tone(880, 0.12, 0.3); tone(1047, 0.24, 0.45); };
 export const fanfare = () => {
   [523, 659, 784, 1047].forEach((note, i) => tone(note, i * 0.13, 0.35));

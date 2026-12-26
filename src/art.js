@@ -643,6 +643,62 @@ export const playroom = () => {
     `<ellipse cx="1000" cy="735" rx="620" ry="150" fill="#cfc1e6"/><ellipse cx="1000" cy="735" rx="520" ry="118" fill="#ded4f0"/>`;
 };
 
+// ---------- the bike ride ----------
+
+// The bike is seen from the side, drawn from the ground under its middle at (0,0).
+export const bikeWheel = () =>
+  `<circle r="46" fill="none" stroke="#4a4458" stroke-width="9"/>` +
+  line('M-41 0 H41 M0 -41 V41 M-29 -29 L29 29 M29 -29 L-29 29', '#b8b3c6', 3) + `<circle r="7" fill="#4a4458"/>`;
+export const bikeBack = () =>
+  line('M-98 -50 L-30 -112 L64 -122 L-8 -46 L-98 -50 M-30 -112 L-8 -46 M98 -50 L62 -128', '#ff5f6d', 11) +
+  line('M62 -128 L54 -166', '#8d99a6', 9) + line('M-50 -116 H-4', '#4a4458', 15);
+// The handlebar and the basket, in front of the animal.
+export const bikeFront = () =>
+  line('M54 -166 Q38 -176 26 -166', '#4a4458', 10) + line('M62 -140 H122', '#8d99a6', 7) +
+  `<path d="M116 -160 H206 L196 -104 Q195 -98 188 -98 H134 Q127 -98 126 -104 Z" fill="#dba766" stroke="#8a5f34" stroke-width="4" stroke-linejoin="round"/>` +
+  line('M121 -134 H201 M124 -116 H198 M143 -156 L147 -100 M161 -156 V-100 M179 -156 L175 -100', '#a8733c', 4);
+
+// Things on the path, drawn from the ground at (0,0).
+export const puddle = () =>
+  `<path d="M-104 -10 C-112 -30 -60 -36 -30 -30 C0 -44 70 -38 84 -24 C120 -22 112 4 74 6 C40 18 -20 14 -44 8 C-80 14 -100 4 -104 -10 Z" fill="#6fb7dd" stroke="#4a9fce" stroke-width="4"/>` +
+  line('M-62 -16 Q-40 -24 -18 -18 M14 -8 Q36 -16 60 -10', '#d5eefa', 6);
+export const stone = () =>
+  `<ellipse cy="2" rx="68" ry="10" fill="#8a7448" opacity=".3"/><path d="M-60 0 Q-66 -44 -26 -58 Q14 -74 44 -46 Q68 -26 58 0 Z" fill="#aab0b8" stroke="#878e97" stroke-width="4" stroke-linejoin="round"/>` +
+  line('M-34 -36 Q-18 -50 6 -52', '#d5dae0', 8);
+export const hedgehog = () =>
+  `<ellipse cy="2" rx="62" ry="9" fill="#8a7448" opacity=".3"/>` + line('M-26 -4 V4 M4 -4 V4 M30 -4 V4', '#7a5a3c', 9) +
+  `<path d="M-60 -6 L-66 -22 L-52 -26 L-58 -42 L-42 -42 L-42 -60 L-26 -54 L-20 -72 L-6 -62 L6 -74 L14 -58 L30 -60 L30 -44 L42 -38 V-4 Z" fill="#7a5a3c" stroke="#553b24" stroke-width="4" stroke-linejoin="round"/>` +
+  `<path d="M22 -42 Q48 -44 70 -14 Q66 -4 40 -4 H16 Z" fill="#e8c9a0" stroke="#553b24" stroke-width="3" stroke-linejoin="round"/>` +
+  `<circle cx="70" cy="-14" r="6" fill="${INK}"/><circle cx="46" cy="-26" r="4.5" fill="${INK}"/>`;
+
+// Scenery with its foot at x, y.
+export const tree = (x, y) => `<g transform="translate(${x} ${y}) scale(.6) translate(-254 -612)">${spotArt.trae.cover}</g>`;
+export const bush = (x, y) =>
+  `<g transform="translate(${x} ${y}) scale(.62)"><circle cx="-70" cy="-42" r="50" fill="#4f9e45"/><circle cx="70" cy="-40" r="48" fill="#4f9e45"/><circle cy="-70" r="66" fill="#4f9e45"/>` +
+  `<path d="M-118 -40 Q-120 0 -90 0 H90 Q118 0 117 -40 Z" fill="#4f9e45"/><circle cx="-20" cy="-90" r="30" fill="#63b356" opacity=".8"/></g>`;
+export const house = (x, y) =>
+  `<g transform="translate(${x} ${y})"><rect x="90" y="-352" width="46" height="96" fill="#b5654a" stroke="#8a4632" stroke-width="5"/>` +
+  `<rect x="-190" y="-220" width="380" height="228" fill="#fff3d6" stroke="#d9b98a" stroke-width="6"/>` +
+  `<path d="M-232 -208 L0 -372 L232 -208 Z" fill="#e5533d" stroke="#a93423" stroke-width="7" stroke-linejoin="round"/>` +
+  `<path d="M-46 8 V-110 Q-46 -152 0 -152 Q46 -152 46 -110 V8 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="6"/><circle cx="26" cy="-66" r="8" fill="#ffd95a"/>` +
+  [-124, 122].map((at) => `<rect x="${at - 40}" y="-156" width="80" height="76" rx="8" fill="#bfe6f7" stroke="#fff" stroke-width="10"/>` + line(`M${at} -152 V-84 M${at - 36} -118 H${at + 36}`, '#fff', 6)).join('') +
+  `<path d="M0 -262 C-14 -284 -44 -274 -34 -250 Q-26 -234 0 -218 Q26 -234 34 -250 C44 -274 14 -284 0 -262 Z" fill="#fff"/></g>`;
+
+const PATH = [440, 890]; // the path from its upper to its lower edge
+export const countryside = () =>
+  `<rect x="-4000" y="-4000" width="10000" height="4400" fill="#c9ecff"/><circle cx="1750" cy="120" r="110" fill="#ffe27a" opacity=".35"/><circle cx="1750" cy="120" r="74" fill="#ffd95a"/>` +
+  cloud(620, 130, 1) + cloud(1250, 95, 0.85) +
+  `<ellipse cx="420" cy="430" rx="900" ry="150" fill="#b7e39a"/><ellipse cx="1600" cy="430" rx="960" ry="180" fill="#a9dd8f"/>` +
+  `<rect x="-4000" y="390" width="10000" height="5000" fill="#8fd16f"/>` +
+  `<rect x="-4000" y="${PATH[0]}" width="10000" height="${PATH[1] - PATH[0]}" fill="#ecd9b0"/>` +
+  line(`M-4000 ${PATH[0]} H6000 M-4000 ${PATH[1]} H6000`, '#d3b981', 8);
+
+// What moves past with the path: the marks between the lanes, and flowers.
+export const roadside = (length, lanes) =>
+  line(lanes.slice(1).map((y, i) => `M-600 ${(y + lanes[i]) / 2 - 8} H${length + 800}`).join(' '), '#fff8e6', 9).replace('/>', ' stroke-dasharray="70 90"/>') +
+  Array.from({ length: Math.ceil(length / 520) }, (_, i) =>
+    flower(i * 520 + 60, 408, ['#ff8fb3', '#ffffff', '#ffb54d', '#b79cf0'][i % 4]) + tuft(i * 520 + 330, 432) + tuft(i * 520 + 200, 918)).join('');
+
 // ---------- the jigsaw picture ----------
 
 // The side of the square picture that the jigsaw is cut from.

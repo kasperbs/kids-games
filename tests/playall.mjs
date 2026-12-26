@@ -570,17 +570,64 @@ async function rydop(tag) {
     // Let go between the two boxes, a little nearer to the right one.
     const beside = others.sort((a, b) => Math.abs(a.x - box.x) - Math.abs(b.x - box.x))[0];
     await drag(toy.x, toy.y, box.x + (beside.x - box.x) * 0.4, box.y);
-    await sleep(550);
-    const now = await state();
-    if ((now.boxes.find((b) => b.id === box.id)?.holds ?? 0) !== box.holds + 1) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
+    // It lands after a short glide, which takes longer on a busy computer.
+    let now = await state();
+    const landed = () => (now.boxes.find((b) => b.id === box.id)?.holds ?? 0) === box.holds + 1;
+    for (let i = 0; i < 15 && !landed(); i++) { await sleep(100); now = await state(); }
+    if (!landed()) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
     if (now.toys.length === 0) await shot(`${tag}-${rounds}-tidy`);
   }
   log.push(`  two rooms tidied=${rounds === 2}`);
 }
 
+// ---------- cykeltur ----------
+async function cykeltur(tag) {
+  const state = () => evaluate(`(() => {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, bottom: r.bottom }; };
+    const rider = document.querySelector('.rider');
+    if (!rider) return null;
+    return { rider: mid(rider), apples: rider.querySelectorAll('.basket-apples > g').length,
+      things: [...document.querySelectorAll('.thing')].map((t) => ({ type: t.dataset.type, met: t.classList.contains('met'), ...mid(t) })) };
+  })()`);
+  const level = Number(process.env.LEVEL || 1);
+  const { seconds, lanes } = await evaluate(`import('/src/data.js').then(({ biking }) => ({ seconds: biking.seconds, lanes: biking.levels[${level}][0].lanes }))`);
+  // Where to put a finger for each lane.
+  const laneY = { 2: [520, 740], 3: [460, 610, 760] }[lanes].map((y) => (y * H) / 920);
+  const start = Date.now();
+  const deadline = start + 240000;
+  let st = null, last = null, shots = 0, down = false;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    st = await state();
+    if (!st) { await sleep(100); continue; }
+    last = st;
+    const elapsed = (Date.now() - start) / 1000;
+    if (elapsed > 10 + shots * 14 && shots < 4) { shots++; await shot(`${tag}-${shots}`); }
+    // One star is ridden without touching the screen at all.
+    if (level > 0) {
+      const ahead = st.things.filter((t) => t.x > st.rider.x - 40 && t.x < st.rider.x + W * 0.36).sort((a, b) => a.x - b.x);
+      const [next] = ahead;
+      if (next) {
+        const lane = (thing) => { const d = laneY.map((y) => Math.abs(y + (60 * H) / 920 - thing.bottom)); return d.indexOf(Math.min(...d)); };
+        // A hedgehog walks downwards, so the upper lane is free by the time it is met.
+        const goal = next.type === 'apple' ? lane(next) : next.type === 'hedgehog' ? 0 : (lane(next) + 1) % lanes;
+        await mouse(down ? 'mouseMoved' : 'mousePressed', st.rider.x, laneY[goal], { buttons: 1 });
+        down = true;
+      }
+    }
+    await sleep(120);
+  }
+  if (down) await mouse('mouseReleased', W / 2, H / 2);
+  const took = (Date.now() - start) / 1000;
+  // A hedgehog gets out of the way by itself when the bike comes near.
+  const met = last.things.filter((t) => t.met && t.type !== 'hedgehog').map((t) => t.type);
+  if (level === 0) log.push(`  nobody touched the screen: got home=${await finaleUp()}, after riding into ${met.length} things`);
+  else log.push(`  steered around everything=${met.length === 0}${met.length ? ` (${met})` : ''}, apples in the basket: ${last.apples}, more than five=${last.apples > 5}`);
+  log.push(`  the ride took ${took.toFixed(1)} s, planned ${seconds}: close=${Math.abs(took - seconds) < 6}`);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop], ['cykeltur', cykeltur]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -637,7 +684,7 @@ try {
       const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       await click(...btn);
       await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover').length > 0`)}`);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover, .rider').length > 0`)}`);
     }
     const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await click(...home);
