@@ -192,6 +192,24 @@ body {
 
 .toybox .cheer { animation-iteration-count: 2; }
 
+/* ---------- farvelæg ---------- */
+
+.part {
+  fill: #fff;
+  stroke: #2b2118;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  transition: fill .25s;
+  cursor: pointer;
+}
+.animal > .part { stroke-width: 3.5; }
+.face { pointer-events: none; }
+.picture:not(.alive) .eye { animation: none; }
+.pots { transition: opacity .4s; }
+.pot, .done { cursor: pointer; }
+.ring { fill: none; stroke: #2b2118; stroke-width: 9; opacity: 0; }
+.picked .ring { opacity: 1; }
+
 /* ---------- celebrations ---------- */
 
 .spark.pink { fill: #ff8fb3; stroke: #e86a94; }
