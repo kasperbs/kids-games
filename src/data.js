@@ -24,6 +24,10 @@ export const colours = [
   { id: 'blaa', name: 'blå', fill: '#4f9fd0', edge: '#2f6f9c', toys: true },
   { id: 'gul', name: 'gul', fill: '#ffd034', edge: '#cf9a10', toys: true },
   { id: 'groen', name: 'grøn', fill: '#74c24e', edge: '#4a9330', toys: true },
+  { id: 'orange', name: 'orange', fill: '#ff9f43', edge: '#d97a1f' },
+  { id: 'lyseroed', name: 'lyserød', fill: '#ff9fc0', edge: '#e0708f' },
+  { id: 'lilla', name: 'lilla', fill: '#a98be0', edge: '#7a5cb5' },
+  { id: 'brun', name: 'brun', fill: '#a9713f', edge: '#74491f' },
 ];
 
 // Every game has three levels, picked with one, two or three stars. A level
@@ -145,6 +149,10 @@ export const tidying = {
   ],
 };
 
+// Farvelæg (colouring): one picture for each level. garden adds the big parts
+// around the animal, details the smaller ones.
+export const colouring = { levels: [[{}], [{ garden: true }], [{ garden: true, details: true }]] };
+
 // Cykeltur (bike ride): how long a ride takes, and for each level one ride:
 // how many lanes, how fast (in scene units a second), how many seconds there
 // are between the things in the way, and whether hedgehogs cross the path.
@@ -203,6 +211,10 @@ export const clips = {
   'ryd-kind': 'Læg legetøjet i den rigtige kasse!',
   'ryd-paent': 'Hvor er her pænt!',
   'ryd-slut': 'Hurra! Du har ryddet det hele op!',
+
+  'farve-intro': 'Farvelæg! Vælg en farve og mal.',
+  'farve-klar': 'Tryk på den grønne knap, når du er færdig!',
+  'farve-slut': 'Hurra! Sikke et flot billede!',
 
   'cykel-intro': 'Cykeltur! Styr uden om vandpytterne.',
   'cykel-styr': 'Brug fingeren til at styre cyklen!',

@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Ten games for children of about 3 to 5, chosen from a picture menu. They
+Eleven games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -28,6 +28,9 @@ the easy, the middle or the hard level.
   likes. On three stars there are three animals at once.
 - **Ryd op** (tidy up): put the toys on the floor into the right boxes, sorted
   by colour, or by kind on three stars.
+- **Farvelæg** (colouring): pick colours and fill in a picture of an animal,
+  with a garden around it on two and three stars. The child says when it is
+  finished.
 - **Cykeltur** (bike ride): steer an animal on a bike around puddles and stones
   and pick up apples on the way home.
 

@@ -295,6 +295,8 @@ intro and an ending line.
 
 ## 8. Farvelæg (colouring)
 
+**Status.** Built.
+
 **Idea.** Free play with no right answer: pick a colour and fill in a picture
 of an animal.
 

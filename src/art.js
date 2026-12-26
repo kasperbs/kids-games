@@ -26,83 +26,98 @@ const torso = (fur, line, belly) =>
 const line = (d, color = INK, width = 3) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+// The outlines of each animal's ears and head, without colours. The frog has
+// its eyes where the others have ears.
+const shapes = {
+  kat: { ears: both('<path d="M-60 -24 L-54 -100 L-6 -54 Z"/>'), head: '<ellipse rx="68" ry="60"/>' },
+  hund: { ears: both('<ellipse cx="-64" cy="2" rx="22" ry="50" transform="rotate(12 -64 -40)"/>'), head: '<ellipse rx="66" ry="60"/>', earsInFront: true },
+  kanin: { ears: both('<ellipse cx="-24" cy="-104" rx="18" ry="58" transform="rotate(-8 -24 -50)"/>'), head: '<ellipse rx="62" ry="58"/>' },
+  mus: { ears: both('<circle cx="-56" cy="-46" r="38"/>'), head: '<ellipse rx="60" ry="56"/>' },
+  raev: {
+    ears: both('<path d="M-64 -20 L-52 -106 L-4 -52 Z"/>'),
+    head: '<path d="M0 -58 C42 -58 74 -32 72 -2 C70 26 30 60 0 64 C-30 60 -70 26 -72 -2 C-74 -32 -42 -58 0 -58 Z"/>',
+  },
+  fro: { ears: both('<circle cx="-34" cy="-46" r="28"/>'), head: '<ellipse cx="0" cy="6" rx="74" ry="52"/>', earsInFront: true },
+};
+const painted = (shape, fill, edge) => `<g fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round">${shape}</g>`;
+
+// Eyes, nose, mouth and whiskers.
+const faces = {
+  kat: () =>
+    eye(-26, -6) + eye(26, -6) + `<path d="M-8 12 H8 L0 21 Z" fill="#f48fa6"/>` +
+    both(line('M-34 20 L-78 12 M-34 28 L-78 32', '#6f7b88', 2.5)),
+  hund: () =>
+    eye(-26, -8) + eye(26, -8) + `<path d="M-7 37 Q0 58 7 37 Z" fill="#f48fa6"/>` +
+    `<ellipse cx="0" cy="13" rx="13" ry="9" fill="${INK}"/>` + line('M0 22 V32 M-14 32 Q-7 42 0 32 Q7 42 14 32'),
+  kanin: () =>
+    eye(-22, -6) + eye(22, -6) +
+    `<rect x="-6" y="29" width="12" height="11" rx="2" fill="#fff" stroke="#cfc6b6" stroke-width="2"/>` +
+    `<ellipse cx="0" cy="13" rx="8" ry="6" fill="#f48fa6"/>` + line('M0 19 V26 M-11 27 Q-5 34 0 26 Q5 34 11 27'),
+  mus: () =>
+    eye(-22, -6) + eye(22, -6) + `<circle cx="0" cy="18" r="9" fill="#f48fa6"/>` + line('M-10 33 Q0 41 10 33') +
+    both(line('M-26 20 L-72 12 M-26 27 L-72 31', '#8f8580', 2.5)),
+  raev: () =>
+    eye(-27, -12) + eye(27, -12) + `<ellipse cx="0" cy="40" rx="11" ry="8" fill="${INK}"/>` + line('M-8 53 Q0 59 8 53'),
+  fro: () =>
+    both(`<circle cx="-34" cy="-48" r="19" fill="#fff"/>`) + eye(-34, -48, 10) + eye(34, -48, 10) +
+    `<circle cx="-8" cy="0" r="2.5" fill="#2f6e1c"/><circle cx="8" cy="0" r="2.5" fill="#2f6e1c"/>` +
+    line('M-44 18 Q0 50 44 18', '#2f6e1c', 4),
+};
+
 export const animalArt = {
   kat(body = true) {
     const f = '#9aa5b1', l = '#6f7b88';
     return (body ? torso(f, l, '#eef1f4') : '') +
-      both(`<path d="M-60 -24 L-54 -100 L-6 -54 Z" fill="${f}" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>` +
-        `<path d="M-50 -44 L-47 -82 L-24 -58 Z" fill="${PINK}"/>`) +
-      `<ellipse rx="68" ry="60" fill="${f}" stroke="${l}" stroke-width="3"/>` +
+      painted(shapes.kat.ears, f, l) + both(`<path d="M-50 -44 L-47 -82 L-24 -58 Z" fill="${PINK}"/>`) +
+      painted(shapes.kat.head, f, l) +
       line('M0 -57 V-40 M-17 -54 V-42 M17 -54 V-42', l, 5) +
-      eye(-26, -6) + eye(26, -6) +
       `<ellipse cx="-13" cy="24" rx="17" ry="13" fill="#fff"/><ellipse cx="13" cy="24" rx="17" ry="13" fill="#fff"/>` +
-      `<path d="M-8 12 H8 L0 21 Z" fill="#f48fa6"/>` +
-      both(line('M-34 20 L-78 12 M-34 28 L-78 32', l, 2.5));
+      faces.kat();
   },
 
   hund(body = true) {
     const f = '#e9bd78', l = '#b98a45', ear = '#8a5a2b';
     return (body ? torso(f, l, '#f8e8cc') : '') +
-      `<ellipse rx="66" ry="60" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-      both(`<ellipse cx="-64" cy="2" rx="22" ry="50" transform="rotate(12 -64 -40)" fill="${ear}" stroke="#6b431d" stroke-width="3"/>`) +
+      painted(shapes.hund.head, f, l) + painted(shapes.hund.ears, ear, '#6b431d') +
       `<circle cx="26" cy="-8" r="23" fill="${ear}" opacity=".5"/>` +
-      eye(-26, -8) + eye(26, -8) +
       `<ellipse cx="0" cy="26" rx="32" ry="24" fill="#fbefd9"/>` +
-      `<path d="M-7 37 Q0 58 7 37 Z" fill="#f48fa6"/>` +
-      `<ellipse cx="0" cy="13" rx="13" ry="9" fill="${INK}"/>` +
-      line('M0 22 V32 M-14 32 Q-7 42 0 32 Q7 42 14 32');
+      faces.hund();
   },
 
   kanin(body = true) {
     const f = '#fbf8f2', l = '#cfc6b6';
     return (body ? torso(f, l, '#ffffff') : '') +
-      both(`<ellipse cx="-24" cy="-104" rx="18" ry="58" transform="rotate(-8 -24 -50)" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-        `<ellipse cx="-24" cy="-104" rx="8" ry="42" transform="rotate(-8 -24 -50)" fill="${PINK}"/>`) +
-      `<ellipse rx="62" ry="58" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-      eye(-22, -6) + eye(22, -6) +
+      painted(shapes.kanin.ears, f, l) + both(`<ellipse cx="-24" cy="-104" rx="8" ry="42" transform="rotate(-8 -24 -50)" fill="${PINK}"/>`) +
+      painted(shapes.kanin.head, f, l) +
       both(`<circle cx="-38" cy="18" r="11" fill="${PINK}" opacity=".6"/>`) +
-      `<rect x="-6" y="29" width="12" height="11" rx="2" fill="#fff" stroke="${l}" stroke-width="2"/>` +
-      `<ellipse cx="0" cy="13" rx="8" ry="6" fill="#f48fa6"/>` +
-      line('M0 19 V26 M-11 27 Q-5 34 0 26 Q5 34 11 27');
+      faces.kanin();
   },
 
   mus(body = true) {
     const f = '#bdb4b0', l = '#8f8580';
     return (body ? torso(f, l, '#ece6e3') : '') +
-      both(`<circle cx="-56" cy="-46" r="38" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-        `<circle cx="-56" cy="-46" r="24" fill="${PINK}"/>`) +
-      `<ellipse rx="60" ry="56" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-      eye(-22, -6) + eye(22, -6) +
-      `<circle cx="0" cy="18" r="9" fill="#f48fa6"/>` +
-      line('M-10 33 Q0 41 10 33') +
-      both(line('M-26 20 L-72 12 M-26 27 L-72 31', l, 2.5));
+      painted(shapes.mus.ears, f, l) + both(`<circle cx="-56" cy="-46" r="24" fill="${PINK}"/>`) +
+      painted(shapes.mus.head, f, l) +
+      faces.mus();
   },
 
   raev(body = true) {
     const f = '#ee7d2f', l = '#b9571a', cream = '#fff5e8';
-    const head = 'M0 -58 C42 -58 74 -32 72 -2 C70 26 30 60 0 64 C-30 60 -70 26 -72 -2 C-74 -32 -42 -58 0 -58 Z';
     return (body ? torso(f, l, cream) : '') +
-      both(`<path d="M-64 -20 L-52 -106 L-4 -52 Z" fill="${f}" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>` +
-        `<path d="M-52 -40 L-49 -72 L-26 -54 Z" fill="${cream}"/>` +
-        `<path d="M-56 -80 L-52 -106 L-38 -90 Z" fill="#3b2a22"/>`) +
-      `<path d="${head}" fill="${f}"/>` +
+      painted(shapes.raev.ears, f, l) +
+      both(`<path d="M-52 -40 L-49 -72 L-26 -54 Z" fill="${cream}"/><path d="M-56 -80 L-52 -106 L-38 -90 Z" fill="#3b2a22"/>`) +
+      painted(shapes.raev.head, f, 'none') +
       `<path d="M-72 -2 C-48 4 -24 2 0 24 C24 2 48 4 72 -2 C70 26 30 60 0 64 C-30 60 -70 26 -72 -2 Z" fill="${cream}"/>` +
-      line(head, l) +
-      eye(-27, -12) + eye(27, -12) +
-      `<ellipse cx="0" cy="40" rx="11" ry="8" fill="${INK}"/>` +
-      line('M-8 53 Q0 59 8 53');
+      painted(shapes.raev.head, 'none', l) +
+      faces.raev();
   },
 
   fro(body = true) {
     const f = '#74c24e', l = '#4a9330';
     return (body ? torso(f, l, '#dcf2bd') : '') +
-      `<ellipse cx="0" cy="6" rx="74" ry="52" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-      both(`<circle cx="-34" cy="-46" r="28" fill="${f}" stroke="${l}" stroke-width="3"/>` +
-        `<circle cx="-34" cy="-48" r="19" fill="#fff"/>`) +
-      eye(-34, -48, 10) + eye(34, -48, 10) +
+      painted(shapes.fro.head, f, l) + painted(shapes.fro.ears, f, l) +
       both(`<circle cx="-52" cy="14" r="10" fill="${PINK}" opacity=".55"/>`) +
-      `<circle cx="-8" cy="0" r="2.5" fill="#2f6e1c"/><circle cx="8" cy="0" r="2.5" fill="#2f6e1c"/>` +
-      line('M-44 18 Q0 50 44 18', '#2f6e1c', 4);
+      faces.fro();
   },
 };
 
@@ -642,6 +657,56 @@ export const playroom = () => {
     }).join('') +
     `<ellipse cx="1000" cy="735" rx="620" ry="150" fill="#cfc1e6"/><ellipse cx="1000" cy="735" rx="520" ry="118" fill="#ded4f0"/>`;
 };
+
+// ---------- colouring ----------
+
+// The paper: x, y, width, height.
+export const PAPER = [215, 30, 1270, 860];
+
+const part = (name, shape, fill) => `<g class="part" data-part="${name}"${fill ? ` style="fill:${fill}"` : ''}>${shape}</g>`;
+
+const paperFlower = (x, y) =>
+  `<g class="face">${line(`M${x} ${y + 60} V${y + 165} M${x} ${y + 135} Q${x + 34} ${y + 128} ${x + 40} ${y + 100}`, INK, 7)}</g>` +
+  part('flower', `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cy="-44" r="33" transform="rotate(${a})"/>`).join('')}<circle r="25"/></g>`);
+
+// A picture to fill in. Every part is a shape with a dark outline that takes
+// one colour; the face is fixed and lets taps through.
+//   parts           - colours that are filled in from the start, by the name of the part
+//   page            - on paper, in the middle of the scene; otherwise only the animal, around its head
+//   garden, details - what there is around the animal
+export function colouringPicture(id, { parts = {}, page, garden, details }) {
+  const { ears, head, earsInFront } = shapes[id];
+  const onHead = [part('ears', ears, parts.ears), part('head', head, parts.head)];
+  const animal = `<g class="animal">` +
+    part('feet', both('<ellipse cx="-34" cy="168" rx="33" ry="19"/>'), parts.feet) +
+    part('tummy', '<ellipse cy="112" rx="56" ry="62"/>', parts.tummy) +
+    (earsInFront ? onHead.reverse() : onHead).join('') + `<g class="face">${faces[id]()}</g></g>`;
+  if (!page) return animal;
+
+  const [x, y, w, h] = PAPER;
+  const right = x + w;
+  return `<defs><clipPath id="papir"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26"/></clipPath></defs>` +
+    `<rect x="${x + 10}" y="${y + 12}" width="${w}" height="${h}" rx="26" fill="#d9c6a8"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fff"/>` +
+    `<g clip-path="url(#papir)">` +
+    (garden
+      ? part('sky', `<rect x="${x - 20}" y="${y - 20}" width="${w + 40}" height="${h + 40}"/>`) +
+        part('sun', `<circle cx="${right - 170}" cy="${y + 150}" r="98"/>`) +
+        part('hill', `<ellipse cx="${x + 500}" cy="760" rx="860" ry="270"/>`) +
+        part('grass', `<path d="M${x - 20} 690 Q${x + 320} 640 ${x + 640} 690 T${right + 20} 680 V${y + h + 20} H${x - 20} Z"/>`)
+      : '') +
+    (details
+      ? part('cloud', `<path d="M${x + 95} 225 C${x + 30} 225 ${x + 30} 145 ${x + 100} 145 C${x + 105} 80 ${x + 205} 70 ${x + 230} 125 C${x + 300} 100 ${x + 345} 225 ${x + 260} 225 Z"/>`) +
+        part('butterfly', `<g transform="translate(${right - 210} 430) rotate(14)"><ellipse cx="-46" cy="-28" rx="46" ry="40"/><ellipse cx="46" cy="-28" rx="46" ry="40"/><ellipse cx="-34" cy="36" rx="34" ry="30"/><ellipse cx="34" cy="36" rx="34" ry="30"/></g>`) +
+        `<g transform="translate(${right - 210} 430) rotate(14)" class="face">${line('M0 -58 V60', INK, 15) + line('M-2 -58 Q-10 -88 -26 -94 M2 -58 Q10 -88 26 -94', INK, 5)}</g>` +
+        paperFlower(x + 175, 665) + paperFlower(right - 190, 665)
+      : '') +
+    `<g transform="translate(${x + w / 2} 415) scale(2.15)">${animal}</g></g>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="none" stroke="${INK}" stroke-width="7"/>`;
+}
+
+// The button that says the picture is finished: a green tick.
+export const doneMark = () =>
+  `<g class="done"><circle r="88" cy="8" fill="#4a9330"/><circle r="88" fill="#74c24e"/>${line('M-40 4 L-12 34 L42 -30', '#fff', 22)}</g>`;
 
 // ---------- the bike ride ----------
 
