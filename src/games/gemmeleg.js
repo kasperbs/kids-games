@@ -2,7 +2,7 @@
 // the voice asks for them one at a time.
 
 import { animals, hideSeek } from '../data.js';
-import { garden, animalArt, peekPicture, spotGeo, toScene, PEEK, EARS } from '../art.js';
+import { garden, gardenPicture, animalArt, peekPicture, spotGeo, toScene, PEEK, EARS } from '../art.js';
 import { bop, chime } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
@@ -17,10 +17,13 @@ export default {
     `<svg viewBox="1220 505 420 420"><rect x="1220" y="505" width="420" height="420" fill="#c9ecff"/>` +
     `<rect x="1220" y="800" width="420" height="125" fill="#8fd16f"/>${peekPicture()}</svg>`,
 
+  choices: hideSeek.choices,
+  picture: (choice) => gardenPicture(choice.garden),
+
   play(s) {
     const { svg } = s;
-    const rounds = hideSeek.levels[s.level];
-    svg.innerHTML = garden();
+    const { rounds } = s.choice;
+    svg.innerHTML = garden(s.choice.garden);
 
     const spotEl = (id) => svg.querySelector(`.spot[data-spot="${id}"]`);
     const slotOf = (id) => spotEl(id).querySelector('.slot');

@@ -1,8 +1,8 @@
 // Ryd op (tidy up): toys lie all over the floor and are dragged into the right
-// boxes. They are sorted by colour, and by kind on the hard level.
+// boxes, sorted by colour or by kind.
 
-import { colours, tidying } from '../data.js';
-import { boxBack, boxFront, playroom, toyArt, SIZE } from '../art.js';
+import { colours, themes, tidying } from '../data.js';
+import { boxBack, boxFront, playroom, thumb, toyArt, SIZE } from '../art.js';
 import { goHome, makeDragger, moveTo } from '../drag.js';
 import { makePrompter } from '../prompter.js';
 import { bop, chime, tick } from '../sound.js';
@@ -26,14 +26,19 @@ export default {
     `<g transform="translate(-60 -32) scale(1.15)">${toyArt.bamse(paint('blaa'))}</g><g transform="translate(62 -14)">${toyArt.klods(paint('groen'))}</g>${boxFront(paint('gul'))}</g>` +
     `<g transform="translate(330 340) scale(1.1)">${toyArt.bold(paint('roed'))}</g></svg>`,
 
+  choices: tidying.choices,
+  picture: ({ sort, boxes, wall }) => thumb(wall, `<rect x="-210" y="62" width="420" height="80" fill="#e6c79c"/>` + boxes.map((id, i) => {
+    const middle = (i - (boxes.length - 1) / 2) * (396 / boxes.length);
+    return `<g transform="translate(${middle} -20) scale(${1.16 / boxes.length})">${boxBack()}${sort === 'colour' ? boxFront(paint(id)) : boxFront(null, id)}</g>`;
+  }).join('')),
+
   play(s) {
     const { svg } = s;
-    const rounds = tidying.levels[s.level];
-    svg.innerHTML = playroom() + `<g class="field"></g>`;
+    const { sort, boxes: wanted, toys: toyCount } = s.choice; // sort is 'colour' or 'kind'
+    const other = sort === 'colour' ? 'kind' : 'colour';
+    svg.innerHTML = playroom(s.choice.wall) + `<g class="field"></g>`;
     const field = svg.querySelector('.field');
 
-    let round = 0;
-    let sort;        // 'colour' or 'kind'
     let boxes = [];  // { id, el, x, y, count }
     let toys = [];   // things for the dragger, with their kind and colour, `away` in a box and `busy` on the way out
 
@@ -52,16 +57,12 @@ export default {
     // As many of each as there is room for, in a mixed order.
     const spread = (ids, count) => shuffle(Array.from({ length: count }, (_, i) => ids[i % ids.length]));
 
-    function startRound(...first) {
-      const { boxes: boxCount, toys: toyCount } = rounds[round];
-      sort = rounds[round].sort;
-      const all = { colour: colours.filter((colour) => colour.toys).map((colour) => colour.id), kind: tidying.kinds.map((kind) => kind.id) };
-      const wanted = shuffle(all[sort]).slice(0, boxCount);
-      const other = sort === 'colour' ? 'kind' : 'colour';
+    function start() {
+      const all = { colour: colours.map((colour) => colour.id), kind: themes.find((theme) => theme.id === 'legetoej').members };
       const sorted = spread(wanted, toyCount);
       const mixed = spread(shuffle(all[other]), toyCount);
 
-      boxes = wanted.map((id, i) => ({ id, count: 0, x: Math.round((SIZE[0] * (i + 1)) / (boxCount + 1)), y: RIM_Y }));
+      boxes = wanted.map((id, i) => ({ id, count: 0, x: Math.round((SIZE[0] * (i + 1)) / (wanted.length + 1)), y: RIM_Y }));
       // Two rows on the floor, each toy a little off its place.
       const upper = Math.ceil(toyCount / 2);
       toys = sorted.map((id, i) => {
@@ -84,7 +85,7 @@ export default {
           `${toyArt[toy.kind](paint(toy.colour))}</g></g></g>`).join('');
       boxes.forEach((box, i) => { box.el = field.querySelectorAll('.toybox')[i]; });
       toys.forEach((toy, i) => { toy.el = field.querySelectorAll('.mover')[i]; goHome(toy); });
-      prompter.ask(...first);
+      prompter.ask('ryd-intro');
     }
 
     const tell = (toy) => s.say(`det-${toy[sort]}`);
@@ -125,13 +126,7 @@ export default {
       chime();
       boxes.forEach((one) => replay(one.el.querySelector('.animal'), 'cheer', ['hint']));
       await s.say('ryd-paent');
-      await s.sleep(500);
-      round++;
-      if (round === rounds.length) { s.finale('ryd-slut'); return; }
-      field.classList.add('gone');
-      await s.sleep(450);
-      field.classList.remove('gone');
-      startRound();
+      s.finale('ryd-slut');
     }
 
     makeDragger(s, {
@@ -152,7 +147,7 @@ export default {
 
     (async () => {
       await s.sleep(300);
-      startRound('ryd-intro');
+      start();
     })();
   },
 };

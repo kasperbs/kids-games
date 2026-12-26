@@ -1,8 +1,8 @@
 // Påklædning (dressing): the window shows the weather, and the child dresses
 // an animal for it with clothes from a shelf.
 
-import { animals, dressing } from '../data.js';
-import { animalArt, clothesArt, fit, plank, windowRoom, worn, SIZE, SLOTS } from '../art.js';
+import { dressing } from '../data.js';
+import { animalArt, clothesArt, fit, plank, weatherPicture, windowRoom, worn, SIZE, SLOTS } from '../art.js';
 import { goHome, makeDragger, moveTo } from '../drag.js';
 import { refuse } from '../give.js';
 import { makePrompter } from '../prompter.js';
@@ -26,13 +26,13 @@ export default {
       `<g transform="translate(210 185) scale(1.12)">${animalArt.hund()}${outfit.map((piece) => worn('hund', piece)).join('')}</g></svg>`;
   },
 
+  choices: dressing.choices,
+  picture: ({ animal, weather }) => weatherPicture(weather, `<g transform="translate(0 -20) scale(1.25)">${animalArt[animal]()}</g>`),
+
   play(s) {
     const { svg } = s;
-    const rounds = dressing.levels[s.level];
+    const { animal, weather, wrong } = s.choice; // the ids of the animal and the weather, and how many pieces do not fit it
 
-    let round = 0;
-    let animal;         // the id of the animal to dress
-    let weather;        // the id of the weather in this round
     let things = [];    // the clothes: things for the dragger, with their `piece`, and `on` once worn
 
     const find = (selector) => svg.querySelector(selector);
@@ -46,8 +46,8 @@ export default {
       },
     });
 
-    function startRound() {
-      const others = shuffle(dressing.clothes.filter((piece) => piece.weather !== weather)).slice(0, rounds[round]);
+    function start() {
+      const others = shuffle(dressing.clothes.filter((piece) => piece.weather !== weather)).slice(0, wrong);
       const pieces = shuffle([...dressing.clothes.filter((piece) => piece.weather === weather), ...others]);
       const planks = PLANKS[Math.ceil(pieces.length / COLUMNS) - 1];
       svg.innerHTML = `<g class="field" data-weather="${weather}">${windowRoom(weather)}` +
@@ -102,10 +102,10 @@ export default {
       s.sparkle(thing.x, thing.y, 0.6);
       if (!last) return;
       await said;
-      finishRound();
+      finish();
     }
 
-    async function finishRound() {
+    async function finish() {
       chime();
       replay(find('.guest .animal'), 'cheer', ['dealt', 'wiggle', 'hint']);
       for (const shelf of svg.querySelectorAll('.shelf')) shelf.classList.add('gone');
@@ -113,20 +113,8 @@ export default {
       replay(find('.guest .animal'), 'waddle', ['cheer']);
       find('.guest').classList.add('leaving');
       find('.guest').style.transform = `translate(${-SIZE[0] / 2}px, 0)`;
-      await s.sleep(2200);
-      round++;
-      if (round === rounds.length) { s.finale('toej-slut'); return; }
-      find('.field').classList.add('gone');
-      await s.sleep(450);
-      next();
-    }
-
-    let animalDeck;
-    let weatherDeck;
-    function next() {
-      animal = animalDeck[round];
-      weather = weatherDeck[round];
-      startRound();
+      await s.sleep(1900);
+      s.finale('toej-slut');
     }
 
     makeDragger(s, {
@@ -141,10 +129,6 @@ export default {
       tap: putOn,
     });
 
-    (async () => {
-      animalDeck = shuffle(animals.map((one) => one.id));
-      weatherDeck = shuffle(dressing.weather.map((one) => one.id));
-      next();
-    })();
+    start();
   },
 };

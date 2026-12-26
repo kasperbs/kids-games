@@ -1,5 +1,9 @@
 # Plan: the next games
 
+**Built.** All eight entries are built. This page is the plan as it was; how
+the games work now, with two levels and lists to choose from, is in `README.md`
+and `src/data.js`.
+
 Eight pieces of work, each its own entry below: one rework of an existing
 game, one clean-up, and six new games. A new session can pick up any entry and
 build it.
@@ -62,16 +66,16 @@ knowing the digits.
 - When every animal has eaten: praise, then the next round.
 
 **Levels.**
-- One star: 2 to 3 animals, and exactly as many apples as animals.
-- Two stars: 3 to 5 animals, and a few apples too many.
-- Three stars: 4 to 6 animals. After feeding, one question: two baskets are
+- Easy: 2 to 3 animals, and exactly as many apples as animals.
+- Middle: 3 to 5 animals, and a few apples too many.
+- Hard: 4 to 6 animals. After feeding, one question: two baskets are
   shown, and the child taps the one with as many apples as there are animals.
   The baskets show apples, never digits.
 
 **Spoken lines (new).**
 - "Dyrene er sultne! Giv hvert dyr et æble."
 - "Alle fik et æble!"
-- For the three-star question: "Hvilken kurv har lige så mange æbler, som der
+- For the question on the hard level: "Hvilken kurv har lige så mange æbler, som der
   er dyr?"
 - An ending line.
 
@@ -83,7 +87,7 @@ The counting words `tal-1` to `tal-9` exist.
 
 **To remove.** The number cards (`numberCard` in `src/art.js`), the
 `mange-...` lines, and the `counting` ranges in their present form.
-`src/choices.js` stays, for the three-star question.
+`src/choices.js` stays, for the question on the hard level.
 
 **Done when.** No digit is shown anywhere, all three levels play to the
 ending, and the README's line about this game is brought up to date.
@@ -122,9 +126,9 @@ parts of the body.
   shines and hops: "Nu er katten ren!".
 
 **Levels.**
-- One star: mud only, about six big spots, two animals in a game.
-- Two stars: mud, then soap bubbles all over that are popped with taps.
-- Three stars: mud, then foam that is rinsed off by dragging a shower head
+- Easy: mud only, about six big spots, two animals in a game.
+- Middle: mud, then soap bubbles all over that are popped with taps.
+- Hard: mud, then foam that is rinsed off by dragging a shower head
   over the animal, with more and smaller spots, three animals in a game.
 
 **Spoken lines (new).** An intro ("Åh nej, dyrene er beskidte! Tag svampen,
@@ -167,9 +171,9 @@ Everyday logic, done with the hands.
 - Sun: sun hat, sunglasses, sandals.
 
 **Levels.**
-- One star: only the three right pieces are on the shelf. Pure dressing.
-- Two stars: the three right pieces and two wrong ones.
-- Three stars: all nine pieces are on the shelf.
+- Easy: only the three right pieces are on the shelf. Pure dressing.
+- Middle: the three right pieces and two wrong ones.
+- Hard: all nine pieces are on the shelf.
 
 A game is three rounds, one for each kind of weather, in a mixed order.
 
@@ -203,9 +207,9 @@ puddles and stones. The most game-like of the set, so keep it slow and gentle.
 - After about a minute the animal reaches home: a finish with a cheer.
 
 **Levels.**
-- One star: two lanes, slow, few obstacles.
-- Two stars: three lanes, a little faster.
-- Three stars: three lanes, more obstacles, and now and then one that moves (a
+- Easy: two lanes, slow, few obstacles.
+- Middle: three lanes, a little faster.
+- Hard: three lanes, more obstacles, and now and then one that moves (a
   hedgehog crossing the path).
 
 **Spoken lines (new).** An intro ("Cykeltur! Styr uden om vandpytterne."), a
@@ -243,9 +247,9 @@ Sorting by colour, then by kind.
 - When the floor is clear: "Hvor er her pænt!".
 
 **Levels.**
-- One star: two colours, six toys.
-- Two stars: three colours, nine toys.
-- Three stars: four boxes sorted by kind (balls, blocks, cars, teddies), and
+- Easy: two colours, six toys.
+- Middle: three colours, nine toys.
+- Hard: four boxes sorted by kind (balls, blocks, cars, teddies), and
   the colours are mixed, so colour no longer helps.
 
 **Spoken lines (new).** An intro ("Sikke et rod! Kan du rydde op?"), the
@@ -276,9 +280,9 @@ Fox: berries.
   is turned down with a shake of the head and glides back.
 
 **Levels.**
-- One star: one animal, two kinds of food.
-- Two stars: one animal, four kinds of food.
-- Three stars: three animals at once and six kinds of food; each food goes to
+- Easy: one animal, two kinds of food.
+- Middle: one animal, four kinds of food.
+- Hard: three animals at once and six kinds of food; each food goes to
   its own animal.
 
 **Spoken lines (new).** For each animal: the question and the answer. An
@@ -300,21 +304,21 @@ intro and an ending line.
 **Idea.** Free play with no right answer: pick a colour and fill in a picture.
 
 **How it plays.**
-- The child chooses one of twelve pictures. Each shows its number of stars, and
-  they stand in rows from easy to hard.
+- The child chooses one of twelve pictures. They stand in
+  three rows from easy to hard, and each shows its level.
 - The picture is all white, with dark outlines.
 - Colours stand at the side. A tap picks a colour, a tap on a part of the
   drawing fills it. A part can be coloured again and again.
 - A big "finished" button ends the picture: it comes alive and hops. After
   that the child can choose a new picture.
 
-**Pictures.** More stars means more and smaller parts. No part is too small for
+**Pictures.** A higher level means more and smaller parts. No part is too small for
 a finger on a phone.
-- One star, 10 to 15 parts: a rabbit in the garden, a cat in a car, a fish, an
+- Easy, 10 to 15 parts: a rabbit in the garden, a cat in a car, a fish, an
   ice cream.
-- Two stars, 18 to 25 parts: a house, a dog on a ship, a train, a mouse in a
+- Middle, 18 to 25 parts: a house, a dog on a ship, a train, a mouse in a
   balloon.
-- Three stars, 28 parts or more: a castle, a frog in a rocket, a butterfly, a
+- Hard, 28 parts or more: a castle, a frog in a rocket, a butterfly, a
   dinosaur.
 
 **Spoken lines (new).** An intro ("Farvelæg! Vælg en farve og mal."), the
