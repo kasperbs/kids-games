@@ -581,49 +581,64 @@ async function rydop(tag) {
 }
 
 // ---------- farvelæg ----------
-async function farvelaeg(tag) {
-  const level = Number(process.env.LEVEL || 1);
-  await sleep(1200);
-  await shot(`${tag}-white`);
-  // Points inside a part that a tap really reaches, tried in a grid over the part.
-  const parts = () => evaluate(`[...document.querySelectorAll('#scene .part')].map((p, i) => {
-    const r = p.getBoundingClientRect(), hits = [];
-    for (let x = r.left + 3; x < r.right; x += 6) for (let y = r.top + 3; y < r.bottom; y += 6) {
-      if (document.elementFromPoint(x, y)?.closest('.part') === p) hits.push([x, y]);
-    }
-    const middle = hits.length ? hits.reduce((s, h) => [s[0] + h[0] / hits.length, s[1] + h[1] / hits.length], [0, 0]) : [0, 0];
-    hits.sort((a, b) => Math.hypot(a[0] - middle[0], a[1] - middle[1]) - Math.hypot(b[0] - middle[0], b[1] - middle[1]));
-    return { i, name: p.dataset.part, colour: p.dataset.colour ?? null, room: hits.length * 36, at: hits[0] };
-  })`);
-  const pots = await evaluate(`[...document.querySelectorAll('.pot')].map((p) => { const r = p.getBoundingClientRect(); return { id: p.dataset.colour, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
-  const done = () => evaluate(`(() => { const d = document.querySelector('.done'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-  const list = await parts();
-  const expected = [4, 8, 12][level];
-  log.push(`  ${list.length} parts (${list.map((p) => p.name)}): as planned=${list.length === expected}`);
-  // About a fingertip on a phone: 30 x 30 points that can be hit.
-  const small = list.filter((p) => p.room < 900);
-  log.push(`  every part has room for a fingertip=${small.length === 0}${small.length ? ` (${small.map((p) => `${p.name} ${p.room}`)})` : ''}`);
-  log.push(`  no finished button on an empty picture=${!(await done())}`);
+// The harness opens the first picture of the level. The others are opened here,
+// and the ending is played on the last one.
+const PER_LEVEL = 4;
+const FINGER = 11; // every part has room for a circle with this radius, in points on a phone
 
-  await click(...list[0].at); await sleep(150);
-  log.push(`  a tap before any colour is picked fills with the first one=${(await parts())[0].colour === pots[0].id}`);
-  for (const [n, part] of list.entries()) {
-    const pot = pots[(n + 1) % pots.length];
-    await click(pot.x, pot.y); await sleep(120);
-    await click(...part.at); await sleep(120);
-    const now = (await parts())[n];
-    if (now.colour !== pot.id) log.push(`  !! ${part.name} was not filled with ${pot.id}`);
+async function farvelaeg(tag, tile) {
+  const level = Number(process.env.LEVEL || 1);
+  // For every part the point with the most room around it.
+  const parts = () => evaluate(`[...document.querySelectorAll('#scene .part')].map((p, i) => {
+    const r = p.getBoundingClientRect(), mine = (x, y) => document.elementFromPoint(x, y)?.closest('.part') === p;
+    let best = { room: 0, at: [0, 0] };
+    for (let x = r.left + 2; x < r.right; x += 4) for (let y = r.top + 2; y < r.bottom; y += 4) {
+      if (!mine(x, y)) continue;
+      let room = best.room;
+      while (room < 30 && [0, 45, 90, 135, 180, 225, 270, 315].every((a) => mine(x + (room + 1) * Math.cos(a * Math.PI / 180), y + (room + 1) * Math.sin(a * Math.PI / 180)))) room++;
+      if (room > best.room) best = { room, at: [x, y] };
+    }
+    return { i, name: p.dataset.part, colour: p.dataset.colour ?? null, ...best };
+  })`);
+  const colourOf = (i) => evaluate(`document.querySelectorAll('#scene .part')[${i}].dataset.colour ?? null`);
+  const middle = (selector) => evaluate(`(() => { const e = document.querySelector('${selector}'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+
+  for (let n = 0; n < PER_LEVEL; n++) {
+    const index = level * PER_LEVEL + n;
+    if (n > 0) {
+      await click(...await middle('#home')); await sleep(300);
+      await click(...tile); await sleep(400);
+      await click(...await middle(`#levels button[data-level="${index}"]`));
+    }
+    const { id, stars } = await evaluate(`import('/src/data.js').then(({ colouring }) => colouring[${index}])`);
+    await sleep(1200);
+    const list = await parts();
+    const pots = await evaluate(`[...document.querySelectorAll('.pot')].map((p) => { const r = p.getBoundingClientRect(); return { id: p.dataset.colour, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+    const [low, high] = [[10, 15], [18, 25], [28, 99]][level];
+    log.push(`  ${id}: ${list.length} parts, right for ${stars} stars=${stars === level + 1 && list.length >= low && list.length <= high}`);
+    const small = list.filter((p) => p.room < FINGER);
+    if (small.length) log.push(`  !! too small for a finger in ${id}: ${small.map((p) => `${p.name} ${p.room}`)}`);
+    if (n === 0) {
+      log.push(`  no finished button on an empty picture=${!(await middle('.done'))}`);
+      await click(...list[0].at); await sleep(150);
+      log.push(`  a tap before any colour is picked fills with the first one=${(await colourOf(0)) === pots[0].id}`);
+    }
+    for (const [k, part] of list.entries()) {
+      const pot = pots[(k * 3 + 1) % pots.length];
+      await click(pot.x, pot.y); await sleep(30);
+      await click(...part.at); await sleep(30);
+      if ((await colourOf(k)) !== pot.id) log.push(`  !! ${part.name} in ${id} was not filled with ${pot.id}`);
+    }
+    await sleep(500);
+    await shot(`${tag}-${id}`);
   }
-  await sleep(400);
-  await shot(`${tag}-coloured`);
-  await sleep(1500);
-  log.push(`  a full picture does not end by itself=${!(await finaleUp()) && !!(await done())}`);
-  await click(...await done());
+  await sleep(1000);
+  log.push(`  a full picture does not end by itself=${!(await finaleUp()) && !!(await middle('.done'))}`);
+  await click(...await middle('.done'));
   await sleep(1200);
   await shot(`${tag}-alive`);
   for (let i = 0; i < 40 && !(await finaleUp()); i++) await sleep(200);
 }
-
 
 // ---------- cykeltur ----------
 async function cykeltur(tag) {
@@ -715,10 +730,12 @@ try {
     await click(...tiles[n]);
     await sleep(500);
     if (n === WHICH[0]) await shot('stars');
-    const stars = await evaluate(`[...document.querySelectorAll('#levels .level')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
-    await click(...stars[Number(process.env.LEVEL || 1)]);
+    if (name === 'farvelaeg') await shot(`${name}-choose`);
+    const stars = await evaluate(`[...document.querySelectorAll('#levels button')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
+    // A game with its own pictures has a row of them for each level.
+    await click(...stars[Number(process.env.LEVEL || 1) * (stars.length / 3)]);
     await sleep(600);
-    await play(name);
+    await play(name, tiles[n]);
     const ended = await finaleUp();
     await sleep(1500);
     await shot(`${name}-finale`);

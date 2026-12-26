@@ -1,15 +1,19 @@
-// Farvelæg (colouring): the child picks a colour and fills in the parts of a
-// picture of an animal. Nothing is right or wrong, and the picture is finished
-// when the child says so.
+// Farvelæg (colouring): the child chooses a picture, picks colours and fills in
+// its parts. Nothing is right or wrong, and the picture is finished when the
+// child says so.
 
-import { animals, colours, colouring } from '../data.js';
-import { colouringPicture, doneMark, PAPER, room } from '../art.js';
+import { colours, colouring } from '../data.js';
+import { doneMark, INK, room } from '../art.js';
+import { motifs, PAGE, wholeAnimal } from '../motifs.js';
 import { makePrompter } from '../prompter.js';
 import { chime, tick } from '../sound.js';
-import { shuffle, replay } from '../util.js';
+import { replay } from '../util.js';
 
+const PAPER = [215, 30];                                          // the upper left corner of the picture
 const POTS = { x: [1590, 1800], y: 120, step: 172, radius: 72 }; // two columns of colours
 const DONE = [1695, 818];                                         // the button that ends the picture
+
+const frame = (attributes) => `<rect width="${PAGE[0]}" height="${PAGE[1]}" rx="26" ${attributes}/>`;
 
 export default {
   name: 'Farvelæg',
@@ -17,16 +21,21 @@ export default {
   tile() {
     const paint = (id) => colours.find((colour) => colour.id === id).fill;
     return `<svg viewBox="0 0 420 420"><rect width="420" height="420" fill="#fff"/>` +
-      `<g transform="translate(180 205) scale(1.05)">${colouringPicture('kanin', { parts: { ears: paint('lyseroed'), head: paint('gul') } })}</g>` +
+      `<g transform="translate(180 205) scale(1.05)">${wholeAnimal('kanin', { ears: paint('lyseroed'), head: paint('gul') })}</g>` +
       ['roed', 'blaa', 'groen', 'orange'].map((id, i) => `<circle cx="355" cy="${66 + i * 96}" r="38" fill="${paint(id)}"/>`).join('') + `</svg>`;
   },
 
+  // The pictures to choose from, instead of the three star levels.
+  choices: colouring.map(({ id, name, stars }) => ({
+    name, stars, picture: () => `<svg viewBox="0 0 ${PAGE.join(' ')}">${motifs[id]()}</svg>`,
+  })),
+
   play(s) {
     const { svg } = s;
-    const [{ garden, details }] = colouring.levels[s.level];
-    const animal = shuffle(animals)[0].id;
     svg.innerHTML = room('#f3e6d3', '#f3e6d3', 4000) +
-      `<g class="picture">${colouringPicture(animal, { page: true, garden, details })}</g>` +
+      `<defs><clipPath id="papir">${frame('')}</clipPath></defs>` +
+      `<g class="picture" transform="translate(${PAPER.join(' ')})"><g transform="translate(10 12)">${frame('fill="#d9c6a8"')}</g>` +
+      `<g clip-path="url(#papir)">${motifs[colouring[s.level].id]()}</g>${frame(`fill="none" stroke="${INK}" stroke-width="7"`)}</g>` +
       `<g class="pots">${colours.map(({ id, fill, edge }, i) =>
         `<g class="pot" data-colour="${id}" transform="translate(${POTS.x[i % 2]} ${POTS.y + Math.floor(i / 2) * POTS.step})">` +
         `<g class="animal dealt" style="--i:${i}"><circle class="ring" r="${POTS.radius + 14}"/><circle r="${POTS.radius}" fill="${fill}" stroke="${edge}" stroke-width="6"/>` +
@@ -72,7 +81,7 @@ export default {
       picture.classList.add('alive');
       replay(picture.querySelector('.animal'), 'cheer');
       chime();
-      s.sparkle(PAPER[0] + PAPER[2] / 2, PAPER[1] + PAPER[3] / 2);
+      s.sparkle(PAPER[0] + PAGE[0] / 2, PAPER[1] + PAGE[1] / 2);
       await s.sleep(3000); // time to look at the picture
       s.finale('farve-slut');
     }

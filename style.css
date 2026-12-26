@@ -197,12 +197,13 @@ body {
 .part {
   fill: #fff;
   stroke: #2b2118;
-  stroke-width: 7;
   stroke-linejoin: round;
   transition: fill .25s;
   cursor: pointer;
 }
-.animal > .part { stroke-width: 3.5; }
+/* The outlines are equally thick whatever size a part is drawn in. */
+.part * { vector-effect: non-scaling-stroke; stroke-width: max(2px, .33vw); }
+.tile .part *, .choice-picture .part * { stroke-width: 1.4px; }
 .face { pointer-events: none; }
 .picture:not(.alive) .eye { animation: none; }
 .pots { transition: opacity .4s; }
@@ -307,6 +308,49 @@ body {
   fill: #ffd95a;
   stroke: #f2b632;
   stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+/* ---------- pictures to choose from: four in a row, a row for each number of stars ---------- */
+
+#levels.pictures {
+  /* Room for the home button on the left, and as much on the right. */
+  --side: calc(max(2.5vmin, env(safe-area-inset-left), env(safe-area-inset-right)) + clamp(48px, 13vmin, 84px) + 2vmin);
+  --gap: 2.4vmin;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: var(--gap);
+  padding: 0 calc(var(--side) - 1px);
+}
+.choice-picture {
+  position: relative;
+  width: min((100vw - 2 * var(--side) - 3 * var(--gap)) / 4, (100vh - 4 * var(--gap)) / 3 * 1.477);
+  aspect-ratio: 1.477;
+  padding: 0;
+  border: .7vmin solid #fff;
+  border-radius: 2.6vmin;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 .9vmin 0 #d9d2c4, 0 1.6vmin 3vmin rgba(0, 0, 0, .18);
+  cursor: pointer;
+}
+.choice-picture:active { scale: .96; }
+.choice-picture > svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.choice-picture .eye { animation: none; }
+.choice-picture .badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 24%;
+  padding: 1% 2%;
+  border-top-left-radius: 2vmin;
+  background: #fff8e6;
+}
+.badge path {
+  fill: #ffd95a;
+  stroke: #f2b632;
+  stroke-width: 1.6;
   stroke-linejoin: round;
 }
 

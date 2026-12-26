@@ -297,32 +297,32 @@ intro and an ending line.
 
 **Status.** Built.
 
-**Idea.** Free play with no right answer: pick a colour and fill in a picture
-of an animal.
+**Idea.** Free play with no right answer: pick a colour and fill in a picture.
 
 **How it plays.**
-- A line drawing of an animal, all white, with dark outlines.
-- Colours stand in a row at the side. A tap picks a colour, a tap on a part of
-  the drawing fills it. A part can be coloured again and again.
-- A big "finished" button ends the picture: the animal comes alive and hops.
-  A game is one picture.
+- The child chooses one of twelve pictures. Each shows its number of stars, and
+  they stand in rows from easy to hard.
+- The picture is all white, with dark outlines.
+- Colours stand at the side. A tap picks a colour, a tap on a part of the
+  drawing fills it. A part can be coloured again and again.
+- A big "finished" button ends the picture: it comes alive and hops. After
+  that the child can choose a new picture.
 
-**Levels.**
-- One star: the animal alone, in four big parts: ears, head, tummy, feet.
-- Two stars: the animal and the big parts of the garden: sky, sun, hill,
-  grass.
-- Three stars: the same, plus smaller parts such as the flowers, the cloud
-  and the butterfly. No part is smaller than a fingertip on a phone.
+**Pictures.** More stars means more and smaller parts. No part is too small for
+a finger on a phone.
+- One star, 10 to 15 parts: a rabbit in the garden, a cat in a car, a fish, an
+  ice cream.
+- Two stars, 18 to 25 parts: a house, a dog on a ship, a train, a mouse in a
+  balloon.
+- Three stars, 28 parts or more: a castle, a frog in a rocket, a butterfly, a
+  dinosaur.
 
 **Spoken lines (new).** An intro ("Farvelæg! Vælg en farve og mal."), the
-name of a colour when it is picked, an ending line.
+name of a colour when it is picked, a line about the finished button, an ending
+line.
 
-**To draw.** This is real drawing work. The existing animal drawings cannot
-be turned into a colouring picture by a rule: most of their shapes have no
-outline, so they vanish when filled white, and some (the eye highlights) are
-only a few pixels wide. Each picture needs its own short list of parts that
-can be filled, each with a dark outline. Eyes, nose and mouth stay as fixed
-dark details that ignore taps.
+**Drawings.** The pictures are in `src/motifs.js`, and `README.md` says how to
+add one. Eyes, nose and mouth are fixed dark details that ignore taps.
 
 **Technical notes.** There is no right or wrong, so there is no praise for a
 "correct" tap. The ending comes from the finished button, never by itself.

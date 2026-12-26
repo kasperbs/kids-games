@@ -149,9 +149,22 @@ export const tidying = {
   ],
 };
 
-// Farvelæg (colouring): one picture for each level. garden adds the big parts
-// around the animal, details the smaller ones.
-export const colouring = { levels: [[{}], [{ garden: true }], [{ garden: true, details: true }]] };
+// Farvelæg (colouring): the pictures to choose from, from easy to hard. More
+// stars means more and smaller parts. They are drawn in src/motifs.js.
+export const colouring = [
+  { id: 'kanin', name: 'Kanin i haven', stars: 1 },
+  { id: 'bil', name: 'Kat i bil', stars: 1 },
+  { id: 'fisk', name: 'Fisk', stars: 1 },
+  { id: 'is', name: 'Is', stars: 1 },
+  { id: 'hus', name: 'Hus', stars: 2 },
+  { id: 'skib', name: 'Hund på skib', stars: 2 },
+  { id: 'tog', name: 'Tog', stars: 2 },
+  { id: 'ballon', name: 'Mus i luftballon', stars: 2 },
+  { id: 'slot', name: 'Slot', stars: 3 },
+  { id: 'raket', name: 'Frø i raket', stars: 3 },
+  { id: 'sommerfugl', name: 'Sommerfugl', stars: 3 },
+  { id: 'dino', name: 'Dinosaur', stars: 3 },
+];
 
 // Cykeltur (bike ride): how long a ride takes, and for each level one ride:
 // how many lanes, how fast (in scene units a second), how many seconds there
