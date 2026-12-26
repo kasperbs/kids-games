@@ -5,9 +5,10 @@
 import { animals, feeding } from '../data.js';
 import { animalArt, apple, appleCore, basketBack, basketFront, basketPicture, bowl, room, SIZE } from '../art.js';
 import { makeChooser } from '../choices.js';
-import { goHome, makeDragger, moveTo } from '../drag.js';
+import { goHome, makeDragger } from '../drag.js';
+import { eat, refuse } from '../give.js';
 import { makePrompter } from '../prompter.js';
-import { bop, chime } from '../sound.js';
+import { chime } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
 const BIG = 1.15;          // how much bigger the animals are than they are drawn
@@ -92,22 +93,15 @@ export default {
     async function feed(thing, guest) {
       if (guest.fed) {
         // One each: a second apple goes back to the basket.
-        replay(guest.el, 'wiggle', ['dealt', 'hint', 'cheer']);
-        bop();
-        goHome(thing);
+        refuse(thing, guest.el);
         return;
       }
       guest.fed = true;
       thing.eaten = true;
       const everyone = hungry().length === 0;
       if (everyone) prompter.stop();
-      moveTo(thing, guest.x, ROW_Y + MOUTH * BIG);
       const counted = s.say(`tal-${guests.length - hungry().length}`);
-      await s.sleep(350);
-      thing.el.querySelector('.bite').classList.add('eaten');
-      replay(guest.el, 'cheer', ['dealt', 'hint', 'wiggle']);
-      await s.sleep(700);
-      thing.el.remove();
+      await eat(s, thing, guest.el, guest.x, ROW_Y + MOUTH * BIG);
       guest.bowl.innerHTML = bowl(appleCore());
       if (!everyone) return;
       await counted;

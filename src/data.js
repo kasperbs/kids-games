@@ -105,6 +105,21 @@ export const dressing = {
   levels: [[0, 0, 0], [2, 2, 2], [6, 6, 6]],
 };
 
+// Hvad spiser dyrene? (what do the animals eat): the food each animal likes,
+// and for each round how many animals and how many kinds of food there are.
+const one = (food) => Array.from({ length: animals.length }, () => ({ eaters: 1, food }));
+export const favourites = {
+  food: [
+    { id: 'fisk', name: 'fisk', eater: 'kat' },
+    { id: 'koedben', name: 'kødben', eater: 'hund' },
+    { id: 'gulerod', name: 'gulerødder', eater: 'kanin' },
+    { id: 'ost', name: 'ost', eater: 'mus' },
+    { id: 'baer', name: 'bær', eater: 'raev' },
+    { id: 'flue', name: 'fluer', eater: 'fro' },
+  ],
+  levels: [one(2), one(4), [{ eaters: 3, food: 6 }, { eaters: 3, food: 6 }]],
+};
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -142,6 +157,9 @@ export const clips = {
 
   'toej-klar': 'Så er vi klar til at gå ud!',
   'toej-slut': 'Hurra! Alle dyrene fik tøj på!',
+
+  'livret-intro': 'Hvad spiser dyrene? Giv dem den rigtige mad!',
+  'livret-slut': 'Hurra! Alle dyrene fik den rigtige mad!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -157,6 +175,8 @@ for (const { id, name, plural } of animals) {
   clips[`skygge-${id}`] = `Find ${name}s skygge!`;
   clips[`saml-${id}`] = `Du samlede ${name}!`;
   clips[`ren-${id}`] = `Nu er ${name} ren!`;
+  clips[`sulten-${id}`] = `${capital(name)} er sulten. Hvad spiser ${name}?`;
+  clips[`spiser-${id}`] = `${capital(name)} spiser ${favourites.food.find((food) => food.eater === id).name}!`;
 }
 for (const { id, name } of washing.parts) {
   clips[`vask-${id}`] = `Vask ${name}!`;

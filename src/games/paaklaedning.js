@@ -4,8 +4,9 @@
 import { animals, dressing } from '../data.js';
 import { animalArt, clothesArt, fit, plank, windowRoom, worn, SIZE, SLOTS } from '../art.js';
 import { goHome, makeDragger, moveTo } from '../drag.js';
+import { refuse } from '../give.js';
 import { makePrompter } from '../prompter.js';
-import { bop, chime, tick } from '../sound.js';
+import { chime, tick } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
 const BIG = 2;                   // how much bigger the animal and its clothes are than they are drawn
@@ -82,9 +83,7 @@ export default {
       const { piece } = thing;
       if (piece.weather !== weather) {
         // Not for this weather: the animal says no and the piece goes back.
-        replay(find('.guest .animal'), 'wiggle', ['dealt', 'hint']);
-        bop();
-        goHome(thing);
+        refuse(thing, find('.guest .animal'));
         prompter.ask('hov-igen');
         return;
       }

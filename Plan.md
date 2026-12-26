@@ -257,6 +257,8 @@ toy can end up where it cannot be reached.
 
 ## 7. Hvad spiser dyrene? (what do the animals eat)
 
+**Status.** Built.
+
 **Idea.** Each animal has a favourite food. The child gives the right food to
 the right animal.
 
@@ -280,8 +282,8 @@ intro and an ending line.
 
 **To draw.** Six kinds of food.
 
-**Technical notes.** Shares the eating animation with entry 1. Build it once
-and use it in both.
+**Technical notes.** Shares the eating animation with entry 1, in
+`src/give.js`.
 
 **Done when.** All six animals can be fed on every level.
 

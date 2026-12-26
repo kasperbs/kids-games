@@ -12,8 +12,9 @@ import puslespil from './games/puslespil.js';
 import givmad from './games/givmad.js';
 import vaskeleg from './games/vaskeleg.js';
 import paaklaedning from './games/paaklaedning.js';
+import livret from './games/livret.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning, livret];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
