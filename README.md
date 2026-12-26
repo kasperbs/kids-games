@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Five games for children of about 3 to 5, chosen from a picture menu. They
+Six games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -17,6 +17,10 @@ the easy, the middle or the hard level.
 - **Giv dyrene mad** (feed the animals): give each animal one apple, by
   dragging or tapping it, while the voice counts. On three stars the child
   then picks the basket with as many apples as there are animals.
+- **Vaskeleg** (washing): wash the mud off an animal with a sponge while the
+  voice names the parts of the body, then dry it with a towel. In between there
+  are soap bubbles to pop on two stars, and foam to rinse off with a shower on
+  three stars.
 
 It is laid out for a phone held sideways. `Plan.md` describes the games that
 are planned next.
@@ -45,6 +49,9 @@ are planned next.
 - `src/choices.js`: a row of pictures to choose from, for a game that asks a
   question.
 - `src/drag.js`: dragging a thing to a target, or sending it there with a tap.
+  It also turns a touch into scene units.
+- `src/prompter.js`: says what to do, and says it again when the child does
+  nothing.
 
 ## Run it
 
@@ -97,7 +104,7 @@ What `play(s)` gets to work with:
 | `s.sleep(ms)`, `s.later(fn, ms)`, `s.cancel(timer)` | waiting; all of them stop when the game is left |
 | `s.on(type, handler)` | listen on the scene; removed when the game is left |
 | `s.praise()` | the id of a random praise clip |
-| `s.sparkle(x, y)` | a burst of stars |
+| `s.sparkle(x, y, size)` | a burst of stars; `size` is optional, 1 is the normal size |
 | `s.finale(endClip)` | the ending: animals cheer, confetti, then the play-again button |
 
 Use only these for waiting and listening, so that a game stops cleanly when

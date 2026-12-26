@@ -64,6 +64,23 @@ export const feeding = {
   ],
 };
 
+// Vaskeleg (washing): one animal in each round. It is washed with a sponge and
+// in the end dried with a towel. small gives more and smaller spots of mud. In
+// between there can be a number of bubbles to pop, or foam to rinse off.
+export const washing = {
+  parts: [
+    { id: 'oerer', name: 'ørerne' },
+    { id: 'ansigt', name: 'ansigtet' },
+    { id: 'mave', name: 'maven' },
+    { id: 'foedder', name: 'fødderne' },
+  ],
+  levels: [
+    [{}, {}],
+    [{ bubbles: 8 }, { bubbles: 8 }],
+    [{ small: true, rinse: true }, { small: true, rinse: true }, { small: true, rinse: true }],
+  ],
+};
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -92,6 +109,12 @@ export const clips = {
   'mad-alle': 'Alle fik et æble!',
   'mad-kurv': 'Hvilken kurv har lige så mange æbler, som der er dyr?',
   'mad-slut': 'Hurra! Alle dyrene er mætte!',
+
+  'vask-intro': 'Åh nej, dyrene er beskidte! Tag svampen, og vask dem!',
+  'vask-bobler': 'Prik hul på alle sæbeboblerne!',
+  'vask-skum': 'Nu skal skummet skylles af!',
+  'vask-toer': 'Tør dyret med håndklædet!',
+  'vask-slut': 'Hurra! Alle dyrene er rene!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -106,6 +129,10 @@ for (const { id, name, plural } of animals) {
   clips[`to-${id}`] = `To ${plural}!`;
   clips[`skygge-${id}`] = `Find ${name}s skygge!`;
   clips[`saml-${id}`] = `Du samlede ${name}!`;
+  clips[`ren-${id}`] = `Nu er ${name} ren!`;
+}
+for (const { id, name } of washing.parts) {
+  clips[`vask-${id}`] = `Vask ${name}!`;
 }
 for (const { id, where } of hideSeek.spots) {
   clips[`sted-${id}`] = `Den gemte sig ${where}.`;

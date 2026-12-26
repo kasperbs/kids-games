@@ -6,6 +6,7 @@ import { animals, feeding } from '../data.js';
 import { animalArt, apple, appleCore, basketBack, basketFront, basketPicture, bowl, room, SIZE } from '../art.js';
 import { makeChooser } from '../choices.js';
 import { goHome, makeDragger, moveTo } from '../drag.js';
+import { makePrompter } from '../prompter.js';
 import { bop, chime } from '../sound.js';
 import { shuffle, replay } from '../util.js';
 
@@ -18,8 +19,6 @@ const BASKET_Y = 780;      // the height of the basket's rim
 const APPLE_GAP = 135;
 const CHOICES_Y = 712;     // the height of the two baskets to choose from
 const CHOICE_SIZE = 1.15;
-const REMIND_AFTER = 10000;
-const REMINDERS = 3;       // then it stays quiet until the screen is touched
 
 export default {
   name: 'Giv dyrene mad',
@@ -42,32 +41,14 @@ export default {
     let round = 0;
     let guests = [];     // the animals: { el, bowl, x, y, fed }
     let apples = [];     // things for the dragger, with `eaten` once given away
-    let asking = null;   // the clip that says what to do now
-    let reminder;
-    let reminded = 0;    // reminders since the screen was last touched
+    let asking;          // the clip that says what to do now
 
     const hungry = () => guests.filter((guest) => !guest.fed);
 
-    function remindLater() {
-      s.cancel(reminder);
-      if (!asking || reminded === REMINDERS) return;
-      reminder = s.later(async () => {
-        if (dragger.holding()) { remindLater(); return; }
-        reminded++;
-        hungry().forEach((guest) => replay(guest.el, 'hint', ['dealt', 'wiggle']));
-        if (await s.say(asking)) remindLater();
-      }, REMIND_AFTER);
-    }
-
-    async function ask(clip) {
-      asking = clip;
-      if (await s.say(clip)) remindLater();
-    }
-
-    function stopAsking() {
-      asking = null;
-      s.cancel(reminder);
-    }
+    const prompter = makePrompter(s, {
+      clip: () => asking,
+      nudge: () => hungry().forEach((guest) => replay(guest.el, 'hint', ['dealt', 'wiggle'])),
+    });
 
     function startRound() {
       const { eaters, spare } = rounds[round];
@@ -104,7 +85,8 @@ export default {
         goHome(thing);
         return thing;
       });
-      ask('mad-intro');
+      asking = 'mad-intro';
+      prompter.ask();
     }
 
     async function feed(thing, guest) {
@@ -118,7 +100,7 @@ export default {
       guest.fed = true;
       thing.eaten = true;
       const everyone = hungry().length === 0;
-      if (everyone) stopAsking();
+      if (everyone) prompter.stop();
       moveTo(thing, guest.x, ROW_Y + MOUTH * BIG);
       const counted = s.say(`tal-${guests.length - hungry().length}`);
       await s.sleep(350);
@@ -160,15 +142,16 @@ export default {
       const wrong = right + (Math.random() < 0.5 ? 1 : -1);
       const options = shuffle([right, wrong]).map((n) => ({ key: n, markup: basketPicture(n) }));
       const answered = chooser.ask(options, right, ['mad-kurv']);
-      ask('mad-kurv');
+      asking = 'mad-kurv';
+      prompter.ask();
       const chosen = await answered;
-      stopAsking();
+      prompter.stop();
       chime();
       const box = chosen.transform.baseVal.consolidate().matrix;
       s.sparkle(box.e, box.f);
     }
 
-    const dragger = makeDragger(s, {
+    makeDragger(s, {
       // Once everyone has eaten, the apples that are left lie still.
       pick: (element) => {
         const el = hungry().length > 0 && element.closest('.mover');
@@ -179,8 +162,6 @@ export default {
       drop: feed,
       tap: (thing) => feed(thing, hungry()[0]),
     });
-
-    s.on('pointerdown', () => { reminded = 0; remindLater(); });
 
     (async () => {
       await s.sleep(300);

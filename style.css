@@ -97,7 +97,7 @@ body {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
-.table, .wall, .floor, .board, .pieces, .field, .basket { transition: opacity .4s; }
+.table, .wall, .floor, .board, .pieces, .field, .basket, .tools { transition: opacity .4s; }
 .gone { opacity: 0; }
 
 /* ---------- vendespil ---------- */
@@ -144,6 +144,37 @@ body {
   32%, 58% { transform: scale(.72); }
   65%, 88% { transform: scale(.42); }
   100% { transform: scale(0); }
+}
+
+/* ---------- vaskeleg ---------- */
+
+.dirt {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.flow { opacity: 0; transition: opacity .2s; pointer-events: none; }
+.running .flow { opacity: .9; }
+.running .pour path {
+  stroke-dasharray: 26 22;
+  animation: pour .35s linear infinite;
+}
+@keyframes pour { to { stroke-dashoffset: -48; } }
+.running .tool { animation: scrub .28s ease-in-out infinite alternate; }
+@keyframes scrub {
+  from { transform: rotate(-3deg) scale(1.03, .97); }
+  to { transform: rotate(3deg) scale(.97, 1.03); }
+}
+.drip {
+  stroke: rgba(0, 0, 0, .18);
+  stroke-width: 2;
+  animation: drip var(--t) both;
+}
+@keyframes drip {
+  0% { transform: translate(0, 0); animation-timing-function: ease-out; }
+  28% { transform: translate(calc(var(--dx) * .45), var(--up)); animation-timing-function: ease-in; }
+  80% { transform: translate(var(--dx), var(--fall)); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--fall)) scale(2.2, .4); opacity: 0; }
 }
 
 /* ---------- celebrations ---------- */
