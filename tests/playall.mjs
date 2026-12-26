@@ -580,9 +580,53 @@ async function rydop(tag) {
   log.push(`  two rooms tidied=${rounds === 2}`);
 }
 
+// ---------- farvelæg ----------
+async function farvelaeg(tag) {
+  const level = Number(process.env.LEVEL || 1);
+  await sleep(1200);
+  await shot(`${tag}-white`);
+  // Points inside a part that a tap really reaches, tried in a grid over the part.
+  const parts = () => evaluate(`[...document.querySelectorAll('#scene .part')].map((p, i) => {
+    const r = p.getBoundingClientRect(), hits = [];
+    for (let x = r.left + 3; x < r.right; x += 6) for (let y = r.top + 3; y < r.bottom; y += 6) {
+      if (document.elementFromPoint(x, y)?.closest('.part') === p) hits.push([x, y]);
+    }
+    const middle = hits.length ? hits.reduce((s, h) => [s[0] + h[0] / hits.length, s[1] + h[1] / hits.length], [0, 0]) : [0, 0];
+    hits.sort((a, b) => Math.hypot(a[0] - middle[0], a[1] - middle[1]) - Math.hypot(b[0] - middle[0], b[1] - middle[1]));
+    return { i, name: p.dataset.part, colour: p.dataset.colour ?? null, room: hits.length * 36, at: hits[0] };
+  })`);
+  const pots = await evaluate(`[...document.querySelectorAll('.pot')].map((p) => { const r = p.getBoundingClientRect(); return { id: p.dataset.colour, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+  const done = () => evaluate(`(() => { const d = document.querySelector('.done'); if (!d) return null; const r = d.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+  const list = await parts();
+  const expected = [4, 8, 12][level];
+  log.push(`  ${list.length} parts (${list.map((p) => p.name)}): as planned=${list.length === expected}`);
+  // About a fingertip on a phone: 30 x 30 points that can be hit.
+  const small = list.filter((p) => p.room < 900);
+  log.push(`  every part has room for a fingertip=${small.length === 0}${small.length ? ` (${small.map((p) => `${p.name} ${p.room}`)})` : ''}`);
+  log.push(`  no finished button on an empty picture=${!(await done())}`);
+
+  await click(...list[0].at); await sleep(150);
+  log.push(`  a tap before any colour is picked fills with the first one=${(await parts())[0].colour === pots[0].id}`);
+  for (const [n, part] of list.entries()) {
+    const pot = pots[(n + 1) % pots.length];
+    await click(pot.x, pot.y); await sleep(120);
+    await click(...part.at); await sleep(120);
+    const now = (await parts())[n];
+    if (now.colour !== pot.id) log.push(`  !! ${part.name} was not filled with ${pot.id}`);
+  }
+  await sleep(400);
+  await shot(`${tag}-coloured`);
+  await sleep(1500);
+  log.push(`  a full picture does not end by itself=${!(await finaleUp()) && !!(await done())}`);
+  await click(...await done());
+  await sleep(1200);
+  await shot(`${tag}-alive`);
+  for (let i = 0; i < 40 && !(await finaleUp()); i++) await sleep(200);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop], ['farvelaeg', farvelaeg]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -639,7 +683,7 @@ try {
       const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       await click(...btn);
       await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover').length > 0`)}`);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover, .part').length > 0`)}`);
     }
     const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await click(...home);
