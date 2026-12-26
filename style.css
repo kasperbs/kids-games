@@ -177,6 +177,17 @@ body {
   100% { transform: translate(var(--dx), var(--fall)) scale(2.2, .4); opacity: 0; }
 }
 
+/* ---------- påklædning ---------- */
+
+.falling { animation: falling var(--t) var(--d) linear infinite; }
+@keyframes falling { to { transform: translateY(560px); } }
+.sunbeams { animation: sunbeams 40s linear infinite; }
+@keyframes sunbeams { to { transform: rotate(360deg); } }
+.size { transition: transform .35s; }
+.shelf { transition: opacity .4s; }
+.leaving { transition: transform 2.2s ease-in; }
+.animal.waddle { animation: wiggle .5s ease-in-out infinite; }
+
 /* ---------- celebrations ---------- */
 
 .spark.pink { fill: #ff8fb3; stroke: #e86a94; }
