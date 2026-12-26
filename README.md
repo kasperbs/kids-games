@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Seven games for children of about 3 to 5, chosen from a picture menu. They
+Eight games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -24,6 +24,8 @@ the easy, the middle or the hard level.
 - **Påklædning** (dressing): look out of the window at the weather and dress an
   animal for rain, snow or sun. On two and three stars there are also clothes
   that do not fit the weather.
+- **Hvad spiser dyrene?** (what do the animals eat): find the food each animal
+  likes. On three stars there are three animals at once.
 
 It is laid out for a phone held sideways. `Plan.md` describes the games that
 are planned next.
@@ -53,6 +55,7 @@ are planned next.
   question.
 - `src/drag.js`: dragging a thing to a target, or sending it there with a tap.
   It also turns a touch into scene units.
+- `src/give.js`: an animal eats what it is given, or says no.
 - `src/prompter.js`: says what to do, and says it again when the child does
   nothing.
 

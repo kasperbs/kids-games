@@ -477,9 +477,61 @@ async function paaklaedning(tag) {
   log.push(`  dressed for ${seen.join(', ')}: all three kinds of weather=${seen.length === 3}`);
 }
 
+// ---------- hvad spiser dyrene ----------
+async function livret(tag) {
+  const state = () => evaluate(`import('/src/data.js').then(({ favourites }) => {
+    const field = document.querySelector('.field:not(.gone)');
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    return { guests: [...field?.querySelectorAll('.guest') ?? []].map((g) => ({ id: g.dataset.animal, saysNo: !!g.querySelector('.animal.wiggle'), ...mid(g) })),
+             food: [...field?.querySelectorAll('.mover') ?? []].filter((m) => !m.querySelector('.eaten')).map((m) => ({
+               id: m.dataset.food, eater: favourites.food.find((f) => f.id === m.dataset.food).eater, ...mid(m.querySelector('circle')) })) };
+  })`);
+  const level = Number(process.env.LEVEL || 1);
+  const [eaters, kinds] = [[1, 2], [1, 4], [3, 6]][level];
+  const fed = [];
+  let round = '', missTested = false, wrongTested = false, byTap = false;
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    let st = await state();
+    const next = st.guests.find((g) => !fed.includes(g.id));
+    if (!next) { await sleep(250); continue; }
+    const now = st.guests.map((g) => g.id).join();
+    if (now !== round) {
+      round = now;
+      await sleep(1300);
+      st = await state();
+      await shot(`${tag}-${now}`);
+      if (st.guests.length !== eaters || st.food.length !== kinds) log.push(`  !! ${st.guests.length} animals and ${st.food.length} kinds of food, expected ${eaters} and ${kinds}`);
+    }
+    const back = async (food) => { const f = (await state()).food.find((o) => o.id === food.id); return !!f && Math.abs(f.x - food.x) < 3 && Math.abs(f.y - food.y) < 3; };
+    const right = st.food.find((f) => f.eater === next.id);
+    if (!right) { log.push(`  !! no food for ${next.id}`); await sleep(1000); continue; }
+    if (!missTested) {
+      missTested = true;
+      await drag(right.x, right.y, right.x + 45, right.y - 10); await sleep(700);
+      log.push(`  let go in the air: food glides back=${await back(right)}`);
+    }
+    if (!wrongTested) {
+      wrongTested = true;
+      const wrong = st.food.find((f) => f.eater !== next.id);
+      await drag(wrong.x, wrong.y, next.x, next.y); await sleep(200);
+      const { saysNo } = (await state()).guests.find((g) => g.id === next.id);
+      await sleep(700);
+      log.push(`  ${wrong.id} for ${next.id}: animal says no=${saysNo}, food goes back=${await back(wrong)}`);
+    }
+    if (byTap) await click(right.x, right.y); else await drag(right.x, right.y, next.x + 15, next.y - 10);
+    await sleep(500);
+    if ((await state()).food.some((f) => f.id === right.id)) log.push(`  !! ${next.id} did not eat ${right.id} (${byTap ? 'tap' : 'drag'})`);
+    fed.push(next.id);
+    byTap = !byTap;
+    await sleep(700);
+  }
+  log.push(`  fed ${fed.join(', ')}: all six animals=${fed.length === 6}`);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 

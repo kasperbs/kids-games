@@ -313,6 +313,47 @@ export const apple = () =>
   `<path d="M0 -38 C-20 -56 -62 -48 -62 -4 C-62 36 -30 62 0 52 C30 62 62 36 62 -4 C62 -48 20 -56 0 -38 Z" fill="#e5533d" stroke="#b63a28" stroke-width="4"/>` +
   `<ellipse cx="-34" cy="-14" rx="9" ry="16" transform="rotate(18 -34 -14)" fill="#fff" opacity=".55"/>`;
 
+// What the animals like best. Drawn around the middle, about 120 wide.
+export const foodArt = {
+  gulerod: () =>
+    `<g transform="rotate(38)">` + line('M0 -44 Q-22 -60 -20 -80 M0 -44 Q-2 -66 4 -86 M0 -44 Q18 -58 26 -74', '#4f9e45', 10) +
+    `<path d="M-24 -34 Q-24 -48 0 -48 Q24 -48 24 -34 Q20 24 2 66 Q0 70 -2 66 Q-20 24 -24 -34 Z" fill="#ff9f43" stroke="#d97a1f" stroke-width="3.5" stroke-linejoin="round"/>` +
+    line('M-20 -20 H-4 M20 -4 H6 M-15 12 H-3', '#d97a1f', 4) + `</g>`,
+  koedben: () =>
+    `<g transform="rotate(-28)"><path d="M-34 -13 C-38 -38 -66 -34 -62 -12 C-60 -4 -58 -3 -56 0 C-58 3 -60 4 -62 12 C-66 34 -38 38 -34 13 H34 C38 38 66 34 62 12 C60 4 58 3 56 0 C58 -3 60 -4 62 -12 C66 -34 38 -38 34 -13 Z" fill="#fffaf0" stroke="#bfae92" stroke-width="4" stroke-linejoin="round"/>` +
+    line('M-30 -4 H20', '#e9ddc6', 6) + `</g>`,
+  ost: () =>
+    `<path d="M-60 6 L34 -42 Q60 -30 60 2 Z" fill="#ffe27a" stroke="#d9a520" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M-60 6 L60 2 V42 H-60 Z" fill="#ffd034" stroke="#d9a520" stroke-width="4" stroke-linejoin="round"/>` +
+    [[-34, 24, 9], [-2, 28, 7], [30, 20, 11], [16, -16, 7]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.85}" fill="#e3ad1c"/>`).join(''),
+  fisk: () =>
+    `<path d="M28 0 L64 -30 Q56 0 64 30 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M-14 -30 Q6 -52 22 -24 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M-62 2 Q-26 -40 34 -2 Q38 0 34 4 Q-26 42 -62 2 Z" fill="#7cc4ea" stroke="#2f6f9c" stroke-width="4" stroke-linejoin="round"/>` +
+    line('M-28 -14 Q-18 0 -28 16 M-6 -12 Q4 0 -6 12 M12 -8 Q20 0 12 9', '#2f6f9c', 3.5) +
+    `<circle cx="-42" cy="-3" r="5.5" fill="${INK}"/><circle cx="-40" cy="-5" r="1.8" fill="#fff"/>`,
+  flue: () =>
+    both(`<ellipse cx="-34" cy="-14" rx="32" ry="17" transform="rotate(24 -34 -14)" fill="#dff1fb" stroke="#7aa9c4" stroke-width="3.5"/>` + line('M-14 22 L-30 34 M-15 34 L-26 48', INK, 4)) +
+    `<ellipse cx="0" cy="20" rx="20" ry="30" fill="#4a4a5c" stroke="${INK}" stroke-width="3"/>` + line('M-17 14 H17 M-18 28 H18', '#74748a', 5) +
+    `<circle cx="0" cy="-20" r="18" fill="#4a4a5c" stroke="${INK}" stroke-width="3"/>` + both(`<circle cx="-11" cy="-25" r="10" fill="#e5533d"/><circle cx="-13" cy="-28" r="3" fill="#fff"/>`),
+  baer: () =>
+    line('M0 -56 Q-24 -30 -28 0 M0 -56 Q20 -30 28 -4 M0 -56 Q2 -20 0 16', '#4f9e45', 6) +
+    `<path d="M0 -54 Q26 -76 50 -56 Q28 -38 0 -54 Z" fill="#62b34f" stroke="#3d8a2f" stroke-width="3" stroke-linejoin="round"/>` +
+    [[-30, 10], [30, 6], [0, 34]].map(([x, y]) =>
+      `<circle cx="${x}" cy="${y}" r="24" fill="#d8345f" stroke="#9c1f41" stroke-width="3.5"/><circle cx="${x - 8}" cy="${y - 9}" r="6" fill="#fff" opacity=".6"/>`).join(''),
+};
+
+// A checked picnic blanket.
+export const blanket = (x, y, width, height) => {
+  const step = 90;
+  const stripes = (length, from) => Array.from({ length: Math.ceil(length / step / 2) }, (_, i) => from + i * step * 2);
+  return `<clipPath id="taeppe"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="36"/></clipPath><g clip-path="url(#taeppe)">` +
+    `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="#fff8f0"/>` +
+    stripes(width, x).map((at) => `<rect x="${at}" y="${y}" width="${step}" height="${height}" fill="#ff8fa3" opacity=".3"/>`).join('') +
+    stripes(height, y).map((at) => `<rect x="${x}" y="${at}" width="${width}" height="${step}" fill="#ff8fa3" opacity=".3"/>`).join('') +
+    `</g><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="36" fill="none" stroke="#e8788d" stroke-width="7"/>`;
+};
+
 // What is left of an apple, drawn from its foot at (0,0).
 export const appleCore = () =>
   line('M0 -60 Q0 -72 7 -80', '#7d5332', 5) +

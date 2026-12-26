@@ -135,7 +135,7 @@ body {
 .piece.placed .edge { stroke-opacity: .55; }
 
 
-/* ---------- giv dyrene mad ---------- */
+/* ---------- giv dyrene mad and hvad spiser dyrene ---------- */
 
 /* Food that is eaten in three bites. */
 .eaten { animation: eaten .7s linear forwards; }
