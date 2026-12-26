@@ -229,6 +229,8 @@ loses), and the speed is the same on a fast and a slow device.
 
 ## 6. Ryd op (tidy up)
 
+**Status.** Built.
+
 **Idea.** The room is a mess and the toys go back into the right boxes.
 Sorting by colour, then by kind.
 
@@ -328,9 +330,6 @@ phone, and no tap lands on something that cannot be seen.
 
 ## The menu
 
-The menu fits eight games: four tiles in a row, two rows, on a phone held
-sideways. The ninth game arrives with entry 6 in the recommended order.
-Whichever entry adds the ninth game also changes the menu to smaller tiles,
-six in a row in two rows. That holds twelve games, and a tile is still a big
-target at about 115 points wide. A second page is not recommended: it adds
-navigation that a small child does not need.
+The menu holds twelve games: six tiles in a row, two rows, on a phone held
+sideways. A tile is a big target at about 115 points wide. A second page is
+not recommended: it adds navigation that a small child does not need.

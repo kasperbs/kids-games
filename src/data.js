@@ -17,6 +17,15 @@ export const praise = ['Sådan!', 'Flot klaret!', 'Super!', 'Godt gået!', 'Ja, 
 // The counting words, from one upwards. A game cannot count further than this.
 export const numbers = ['en', 'to', 'tre', 'fire', 'fem', 'seks'];
 
+// The colours things are painted in, with a darker one for the edge. `toys`
+// marks the ones that are used for toys and boxes.
+export const colours = [
+  { id: 'roed', name: 'rød', fill: '#e5533d', edge: '#a93423', toys: true },
+  { id: 'blaa', name: 'blå', fill: '#4f9fd0', edge: '#2f6f9c', toys: true },
+  { id: 'gul', name: 'gul', fill: '#ffd034', edge: '#cf9a10', toys: true },
+  { id: 'groen', name: 'grøn', fill: '#74c24e', edge: '#4a9330', toys: true },
+];
+
 // Every game has three levels, picked with one, two or three stars. A level
 // is a list of rounds, from the first round to the last.
 
@@ -120,6 +129,22 @@ export const favourites = {
   levels: [one(2), one(4), [{ eaters: 3, food: 6 }, { eaters: 3, food: 6 }]],
 };
 
+// Ryd op (tidy up): the kinds of toys, and for each round what the toys are
+// sorted by, how many boxes there are and how many toys.
+export const tidying = {
+  kinds: [
+    { id: 'bold', name: 'en bold' },
+    { id: 'klods', name: 'en klods' },
+    { id: 'bil', name: 'en bil' },
+    { id: 'bamse', name: 'en bamse' },
+  ],
+  levels: [
+    [{ sort: 'colour', boxes: 2, toys: 6 }, { sort: 'colour', boxes: 2, toys: 6 }],
+    [{ sort: 'colour', boxes: 3, toys: 9 }, { sort: 'colour', boxes: 3, toys: 9 }],
+    [{ sort: 'kind', boxes: 4, toys: 8 }, { sort: 'kind', boxes: 4, toys: 8 }],
+  ],
+};
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -160,6 +185,12 @@ export const clips = {
 
   'livret-intro': 'Hvad spiser dyrene? Giv dem den rigtige mad!',
   'livret-slut': 'Hurra! Alle dyrene fik den rigtige mad!',
+
+  'ryd-intro': 'Sikke et rod! Kan du rydde op?',
+  'ryd-colour': 'Læg legetøjet i kassen med samme farve!',
+  'ryd-kind': 'Læg legetøjet i den rigtige kasse!',
+  'ryd-paent': 'Hvor er her pænt!',
+  'ryd-slut': 'Hurra! Du har ryddet det hele op!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.
@@ -186,6 +217,12 @@ for (const { id, line } of dressing.weather) {
 }
 for (const { id, name } of dressing.clothes) {
   clips[`paa-${id}`] = `Nu er ${name} på!`;
+}
+for (const { id, name } of colours) {
+  clips[`det-${id}`] = `Den er ${name}!`;
+}
+for (const { id, name } of tidying.kinds) {
+  clips[`det-${id}`] = `Det er ${name}!`;
 }
 for (const { id, where } of hideSeek.spots) {
   clips[`sted-${id}`] = `Den gemte sig ${where}.`;

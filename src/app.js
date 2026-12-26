@@ -13,8 +13,9 @@ import givmad from './games/givmad.js';
 import vaskeleg from './games/vaskeleg.js';
 import paaklaedning from './games/paaklaedning.js';
 import livret from './games/livret.js';
+import rydop from './games/rydop.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning, livret];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg, paaklaedning, livret, rydop];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
