@@ -7,12 +7,12 @@ export const SIZE = [2000, 920];
 // Hiding spots and animals are shown this much bigger than they are drawn.
 export const SCALE = 1.3;
 
-const INK = '#2b2118';
+export const INK = '#2b2118';
 const STAR = 'M0 -16 L4.7 -6.5 L15.2 -4.9 L7.6 2.5 L9.4 12.9 L0 8 L-9.4 12.9 L-7.6 2.5 L-15.2 -4.9 L-4.7 -6.5 Z';
 export const star = STAR;
 const PINK = '#f7b9c6';
 
-const both = (s) => `${s}<g transform="scale(-1,1)">${s}</g>`;
+export const both = (s) => `${s}<g transform="scale(-1,1)">${s}</g>`;
 
 const eye = (x, y, r = 9) =>
   `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>` +
@@ -23,12 +23,12 @@ const torso = (fur, line, belly) =>
   `<ellipse cx="0" cy="112" rx="56" ry="62" fill="${fur}" stroke="${line}" stroke-width="3"/>` +
   `<ellipse cx="0" cy="124" rx="34" ry="42" fill="${belly}"/>`;
 
-const line = (d, color = INK, width = 3) =>
+export const line = (d, color = INK, width = 3) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 // The outlines of each animal's ears and head, without colours. The frog has
 // its eyes where the others have ears.
-const shapes = {
+export const shapes = {
   kat: { ears: both('<path d="M-60 -24 L-54 -100 L-6 -54 Z"/>'), head: '<ellipse rx="68" ry="60"/>' },
   hund: { ears: both('<ellipse cx="-64" cy="2" rx="22" ry="50" transform="rotate(12 -64 -40)"/>'), head: '<ellipse rx="66" ry="60"/>', earsInFront: true },
   kanin: { ears: both('<ellipse cx="-24" cy="-104" rx="18" ry="58" transform="rotate(-8 -24 -50)"/>'), head: '<ellipse rx="62" ry="58"/>' },
@@ -42,7 +42,7 @@ const shapes = {
 const painted = (shape, fill, edge) => `<g fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round">${shape}</g>`;
 
 // Eyes, nose, mouth and whiskers.
-const faces = {
+export const faces = {
   kat: () =>
     eye(-26, -6) + eye(26, -6) + `<path d="M-8 12 H8 L0 21 Z" fill="#f48fa6"/>` +
     both(line('M-34 20 L-78 12 M-34 28 L-78 32', '#6f7b88', 2.5)),
@@ -658,53 +658,7 @@ export const playroom = () => {
     `<ellipse cx="1000" cy="735" rx="620" ry="150" fill="#cfc1e6"/><ellipse cx="1000" cy="735" rx="520" ry="118" fill="#ded4f0"/>`;
 };
 
-// ---------- colouring ----------
-
-// The paper: x, y, width, height.
-export const PAPER = [215, 30, 1270, 860];
-
-const part = (name, shape, fill) => `<g class="part" data-part="${name}"${fill ? ` style="fill:${fill}"` : ''}>${shape}</g>`;
-
-const paperFlower = (x, y) =>
-  `<g class="face">${line(`M${x} ${y + 60} V${y + 165} M${x} ${y + 135} Q${x + 34} ${y + 128} ${x + 40} ${y + 100}`, INK, 7)}</g>` +
-  part('flower', `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cy="-44" r="33" transform="rotate(${a})"/>`).join('')}<circle r="25"/></g>`);
-
-// A picture to fill in. Every part is a shape with a dark outline that takes
-// one colour; the face is fixed and lets taps through.
-//   parts           - colours that are filled in from the start, by the name of the part
-//   page            - on paper, in the middle of the scene; otherwise only the animal, around its head
-//   garden, details - what there is around the animal
-export function colouringPicture(id, { parts = {}, page, garden, details }) {
-  const { ears, head, earsInFront } = shapes[id];
-  const onHead = [part('ears', ears, parts.ears), part('head', head, parts.head)];
-  const animal = `<g class="animal">` +
-    part('feet', both('<ellipse cx="-34" cy="168" rx="33" ry="19"/>'), parts.feet) +
-    part('tummy', '<ellipse cy="112" rx="56" ry="62"/>', parts.tummy) +
-    (earsInFront ? onHead.reverse() : onHead).join('') + `<g class="face">${faces[id]()}</g></g>`;
-  if (!page) return animal;
-
-  const [x, y, w, h] = PAPER;
-  const right = x + w;
-  return `<defs><clipPath id="papir"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26"/></clipPath></defs>` +
-    `<rect x="${x + 10}" y="${y + 12}" width="${w}" height="${h}" rx="26" fill="#d9c6a8"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#fff"/>` +
-    `<g clip-path="url(#papir)">` +
-    (garden
-      ? part('sky', `<rect x="${x - 20}" y="${y - 20}" width="${w + 40}" height="${h + 40}"/>`) +
-        part('sun', `<circle cx="${right - 170}" cy="${y + 150}" r="98"/>`) +
-        part('hill', `<ellipse cx="${x + 500}" cy="760" rx="860" ry="270"/>`) +
-        part('grass', `<path d="M${x - 20} 690 Q${x + 320} 640 ${x + 640} 690 T${right + 20} 680 V${y + h + 20} H${x - 20} Z"/>`)
-      : '') +
-    (details
-      ? part('cloud', `<path d="M${x + 95} 225 C${x + 30} 225 ${x + 30} 145 ${x + 100} 145 C${x + 105} 80 ${x + 205} 70 ${x + 230} 125 C${x + 300} 100 ${x + 345} 225 ${x + 260} 225 Z"/>`) +
-        part('butterfly', `<g transform="translate(${right - 210} 430) rotate(14)"><ellipse cx="-46" cy="-28" rx="46" ry="40"/><ellipse cx="46" cy="-28" rx="46" ry="40"/><ellipse cx="-34" cy="36" rx="34" ry="30"/><ellipse cx="34" cy="36" rx="34" ry="30"/></g>`) +
-        `<g transform="translate(${right - 210} 430) rotate(14)" class="face">${line('M0 -58 V60', INK, 15) + line('M-2 -58 Q-10 -88 -26 -94 M2 -58 Q10 -88 26 -94', INK, 5)}</g>` +
-        paperFlower(x + 175, 665) + paperFlower(right - 190, 665)
-      : '') +
-    `<g transform="translate(${x + w / 2} 415) scale(2.15)">${animal}</g></g>` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="none" stroke="${INK}" stroke-width="7"/>`;
-}
-
-// The button that says the picture is finished: a green tick.
+// The button that says something is finished: a green tick.
 export const doneMark = () =>
   `<g class="done"><circle r="88" cy="8" fill="#4a9330"/><circle r="88" fill="#74c24e"/>${line('M-40 4 L-12 34 L42 -30', '#fff', 22)}</g>`;
 

@@ -28,9 +28,8 @@ the easy, the middle or the hard level.
   likes. On three stars there are three animals at once.
 - **Ryd op** (tidy up): put the toys on the floor into the right boxes, sorted
   by colour, or by kind on three stars.
-- **Farvelæg** (colouring): pick colours and fill in a picture of an animal,
-  with a garden around it on two and three stars. The child says when it is
-  finished.
+- **Farvelæg** (colouring): choose one of twelve pictures, pick colours and
+  fill it in. The child says when it is finished.
 - **Cykeltur** (bike ride): steer an animal on a bike around puddles and stones
   and pick up apples on the way home.
 
@@ -50,12 +49,14 @@ are planned next.
 - **Phone held sideways.** The scene is 2000 x 920 units. Keep the top left
   corner (about 180 x 180 units) free for the home button.
 - **Three levels.** One, two and three stars, each a full game. One star suits
-  a three-year-old, three stars stretches a five-year-old.
+  a three-year-old, three stars stretches a five-year-old. A game with its own
+  pictures to choose from marks each picture with its stars instead.
 
 ## How it is put together
 
 - `src/data.js`: the animals, each game's levels and every spoken line.
-- `src/art.js`: all the drawings.
+- `src/art.js`: all the drawings, except the pictures to colour in, which are
+  in `src/motifs.js`.
 - `src/app.js`: the menu and what the games share. Each game is one file in
   `src/games/`.
 - `src/choices.js`: a row of pictures to choose from, for a game that asks a
@@ -112,7 +113,7 @@ What `play(s)` gets to work with:
 | | |
 |---|---|
 | `s.svg` | the scene to draw in |
-| `s.level` | 0, 1 or 2: which level was picked |
+| `s.level` | 0, 1 or 2: which level was picked, or the number of the picture in a game with `choices` |
 | `s.say(...clipIds)` | speak clips in a row; a newer call cuts an older one short; resolves `true` if it finished |
 | `s.sleep(ms)`, `s.later(fn, ms)`, `s.cancel(timer)` | waiting; all of them stop when the game is left |
 | `s.frame(step)` | calls `step(seconds)` for every picture the screen shows, with the time since the last one; returns a function that stops it |
@@ -133,6 +134,18 @@ Things that have bitten before:
 - Move things by the seconds that `s.frame` gives, not by a fixed amount per
   picture. Phones do not all show the same number of pictures a second.
 - An invisible element still catches taps. Give it `pointer-events: none`.
+
+## Add a picture to colour in
+
+1. Draw it in `src/motifs.js` as a function that returns SVG text, made of
+   parts that each take one colour.
+2. Add it to `colouring` in `src/data.js`, among the pictures with as many
+   stars. One star means 10 to 15 parts, two stars 18 to 25, three stars 28 or
+   more.
+3. Run the test for Farvelæg. It tells when a part is too small for a finger.
+
+The page has room for twelve pictures, four for each number of stars. More need
+a new layout.
 
 ## Change what is said
 

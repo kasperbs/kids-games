@@ -32,8 +32,13 @@ menu.innerHTML = games.map((game, i) =>
 // One, two and three stars: the easy, the middle and the hard level.
 const stars = (count) => Array.from({ length: count }, (_, i) =>
   `<path d="${star}" transform="translate(${50 + (i - (count - 1) / 2) * 30} ${count === 3 && i === 1 ? 40 : 52}) scale(${count === 1 ? 2 : 1.1})"/>`).join('');
-levels.innerHTML = [1, 2, 3].map((count, level) =>
+const starButtons = [1, 2, 3].map((count, level) =>
   `<button class="level" data-level="${level}" aria-label="${count} stjerne${count > 1 ? 'r' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true">${stars(count)}</svg></button>`).join('');
+
+// The pictures of a game that has its own, each with its number of stars.
+const pictureButtons = (choices) => choices.map(({ name, stars: count, picture }, i) =>
+  `<button class="choice-picture" data-level="${i}" aria-label="${name}">${picture()}<svg class="badge" viewBox="0 0 ${count * 34 + 8} 42" aria-hidden="true">` +
+  `${Array.from({ length: count }, (_, n) => `<path d="${star}" transform="translate(${21 + n * 34} 22)"/>`).join('')}</svg></button>`).join('');
 
 let chosen = null;  // the game whose level is being picked
 let run = null;     // the game being played now
@@ -57,9 +62,14 @@ function showMenu() {
   homeButton.hidden = true;
 }
 
-// After a game is picked, the stars ask how hard it should be.
+// After a game is picked, the stars ask how hard it should be. A game with
+// `choices` shows its pictures instead.
 function showLevels(game) {
+  leave();
+  svg.innerHTML = meadow();
   chosen = game;
+  levels.classList.toggle('pictures', !!game.choices);
+  levels.innerHTML = game.choices ? pictureButtons(game.choices) : starButtons;
   menu.hidden = true;
   levels.hidden = false;
   homeButton.hidden = false;
@@ -79,7 +89,7 @@ async function open(game, level) {
   // What a game gets to work with.
   const session = {
     svg,
-    level, // 0, 1 or 2: which of the game's levels to play
+    level, // 0, 1 or 2: which of the game's levels to play, or the number of the picture that was chosen
     say: (...ids) => whilePlaying(sound.say(...ids)),
     sleep: (ms) => whilePlaying(new Promise((done) => setTimeout(done, ms))),
     later(action, ms) {
@@ -140,10 +150,10 @@ menu.addEventListener('click', (event) => {
   showLevels(games[tile.dataset.game]);
 });
 levels.addEventListener('click', (event) => {
-  const button = event.target.closest('.level');
+  const button = event.target.closest('button');
   if (button) open(chosen, Number(button.dataset.level));
 });
-againButton.addEventListener('click', () => open(run.game, run.level));
+againButton.addEventListener('click', () => { if (run.game.choices) showLevels(run.game); else open(run.game, run.level); });
 homeButton.addEventListener('click', showMenu);
 
 // Sound can be paused by the phone (a call, the lock screen). Any touch brings it back.
