@@ -529,9 +529,58 @@ async function livret(tag) {
   log.push(`  fed ${fed.join(', ')}: all six animals=${fed.length === 6}`);
 }
 
+// ---------- ryd op ----------
+async function rydop(tag) {
+  const state = () => evaluate(`(() => {
+    const field = document.querySelector('.field:not(.gone)');
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    return { boxes: [...field?.querySelectorAll('.toybox') ?? []].map((b) => ({ id: b.dataset.box, holds: b.querySelectorAll('.inside > g').length, ...mid(b) })),
+             toys: [...field?.querySelectorAll('.mover') ?? []].map((m, i) => ({ i, colour: m.dataset.colour, kind: m.dataset.kind, at: m.style.transform, ...mid(m.querySelector('circle')) })) };
+  })()`);
+  const level = Number(process.env.LEVEL || 1);
+  const sort = level === 2 ? 'kind' : 'colour';
+  const [boxCount, toyCount] = [[2, 6], [3, 9], [4, 8]][level];
+  let rounds = 0, tested = false;
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    let st = await state();
+    if (!st.toys.length) { await sleep(250); continue; }
+    if (!st.boxes.some((b) => b.holds)) {
+      rounds++;
+      await sleep(1500);
+      st = await state();
+      await shot(`${tag}-${rounds}`);
+      if (st.boxes.length !== boxCount || st.toys.length !== toyCount) log.push(`  !! ${st.boxes.length} boxes and ${st.toys.length} toys, expected ${boxCount} and ${toyCount}`);
+      const outside = st.toys.filter((t) => t.x < 30 || t.x > W - 30 || t.y < 30 || t.y > H - 30);
+      if (outside.length) log.push(`  !! ${outside.length} toys lie too close to the edge`);
+    }
+    const [toy] = st.toys;
+    const box = st.boxes.find((b) => b.id === toy[sort]);
+    const others = st.boxes.filter((b) => b !== box);
+    if (!tested) {
+      tested = true;
+      const back = async () => (await state()).toys[0]?.at === toy.at && (await state()).toys.length === st.toys.length;
+      await drag(toy.x, toy.y, W / 2, H * 0.75); await sleep(600);
+      log.push(`  let go on the floor: toy glides back=${await back()}`);
+      await drag(toy.x, toy.y, others[0].x, others[0].y); await sleep(1200);
+      log.push(`  the wrong box: toy hops back out=${await back()}`);
+      await click(toy.x, toy.y); await sleep(500);
+      log.push(`  a tap leaves the toy where it is=${await back()}`);
+    }
+    // Let go between the two boxes, a little nearer to the right one.
+    const beside = others.sort((a, b) => Math.abs(a.x - box.x) - Math.abs(b.x - box.x))[0];
+    await drag(toy.x, toy.y, box.x + (beside.x - box.x) * 0.4, box.y);
+    await sleep(550);
+    const now = await state();
+    if ((now.boxes.find((b) => b.id === box.id)?.holds ?? 0) !== box.holds + 1) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
+    if (now.toys.length === 0) await shot(`${tag}-${rounds}-tidy`);
+  }
+  log.push(`  two rooms tidied=${rounds === 2}`);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 

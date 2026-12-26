@@ -188,6 +188,10 @@ body {
 .leaving { transition: transform 2.2s ease-in; }
 .animal.waddle { animation: wiggle .5s ease-in-out infinite; }
 
+/* ---------- ryd op ---------- */
+
+.toybox .cheer { animation-iteration-count: 2; }
+
 /* ---------- celebrations ---------- */
 
 .spark.pink { fill: #ff8fb3; stroke: #e86a94; }
@@ -225,11 +229,13 @@ body {
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
-  gap: 3.5vmin 3vw;
-  padding: 0 max(4vw, env(safe-area-inset-left));
+  --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  gap: 6vmin 1.8vw;
+  padding: 0 var(--edge);
 }
 .tile {
-  width: min(19vw, 38vh);
+  /* Six in a row, and two rows on a phone held sideways. */
+  width: min((100vw - 2 * var(--edge) - 5 * 1.8vw) / 6 - .5px, 38vh);
   aspect-ratio: 1;
   padding: 0;
   border: 1vmin solid #fff;

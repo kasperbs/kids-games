@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Eight games for children of about 3 to 5, chosen from a picture menu. They
+Nine games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -26,6 +26,8 @@ the easy, the middle or the hard level.
   that do not fit the weather.
 - **Hvad spiser dyrene?** (what do the animals eat): find the food each animal
   likes. On three stars there are three animals at once.
+- **Ryd op** (tidy up): put the toys on the floor into the right boxes, sorted
+  by colour, or by kind on three stars.
 
 It is laid out for a phone held sideways. `Plan.md` describes the games that
 are planned next.

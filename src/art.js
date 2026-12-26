@@ -592,6 +592,57 @@ export const plank = (x, y, width) =>
   `<path d="M${x + 60} ${y + 20} v34 h22 Z M${x + width - 60} ${y + 20} v34 h-22 Z" fill="#a8733c"/>` +
   `<rect x="${x}" y="${y}" width="${width}" height="24" rx="8" fill="#c98f52" stroke="#a8733c" stroke-width="4"/>`;
 
+// ---------- toys ----------
+
+// Drawn around the middle, about 100 wide, in any colour from data.js.
+export const toyArt = {
+  bold: ({ fill, edge }) =>
+    `<circle r="48" fill="${fill}" stroke="${edge}" stroke-width="4"/>` +
+    `<path d="M-46 -13 Q0 12 46 -13 L47 8 Q0 34 -47 8 Z" fill="#fff"/><circle r="48" fill="none" stroke="${edge}" stroke-width="4"/>` +
+    `<ellipse cx="-20" cy="-28" rx="11" ry="7" transform="rotate(-30 -20 -28)" fill="#fff" opacity=".6"/>`,
+  klods: ({ fill, edge }) =>
+    `<rect x="-44" y="-44" width="88" height="88" rx="12" fill="${fill}" stroke="${edge}" stroke-width="4"/>` +
+    `<rect x="-31" y="-31" width="62" height="62" rx="8" fill="#fff" opacity=".55"/><path d="${STAR}" transform="scale(1.7)" fill="${edge}"/>`,
+  bil: ({ fill, edge }) =>
+    `<path d="M-60 24 V2 Q-60 -8 -48 -9 L-38 -11 L-24 -36 Q-21 -41 -14 -41 H16 Q23 -41 27 -36 L42 -11 L52 -8 Q62 -5 62 6 V24 Z" fill="${fill}" stroke="${edge}" stroke-width="4" stroke-linejoin="round"/>` +
+    `<path d="M-26 -11 L-15 -31 H-3 V-11 Z M7 -11 V-31 H16 L29 -11 Z" fill="#dff1fb" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>` +
+    [-32, 34].map((x) => `<circle cx="${x}" cy="26" r="17" fill="#4a4458"/><circle cx="${x}" cy="26" r="7" fill="#e6e2ee"/>`).join('') +
+    `<circle cx="56" cy="6" r="5" fill="#fff3b8"/>`,
+  bamse: ({ fill, edge }) =>
+    `<g stroke="${edge}" stroke-width="4" fill="${fill}">${both('<ellipse cx="-22" cy="44" rx="15" ry="11"/><ellipse cx="-34" cy="16" rx="11" ry="16" transform="rotate(28 -34 16)"/><circle cx="-24" cy="-46" r="13"/>')}` +
+    `<ellipse cy="22" rx="30" ry="29"/><circle cy="-22" r="33"/></g><ellipse cy="25" rx="17" ry="18" fill="#fff" opacity=".55"/>` +
+    `<ellipse cy="-13" rx="15" ry="11" fill="#fff" opacity=".8"/><ellipse cy="-18" rx="6" ry="4.5" fill="${INK}"/>` +
+    both(`<circle cx="-13" cy="-28" r="4" fill="${INK}"/>`) + line('M0 -14 V-9 M-6 -8 Q0 -4 6 -8', INK, 2.5),
+};
+
+// A box in two halves, so that toys can lie in it. Drawn around the middle of
+// its upper edge, 300 wide and reaching 175 down.
+export const boxBack = () => `<path d="M-150 0 L-132 -34 H132 L150 0 V30 H-150 Z" fill="#8a6234" stroke="#6b4a24" stroke-width="4" stroke-linejoin="round"/>`;
+
+// The front is painted in a colour, or shows the kind of toy that belongs in it.
+export const boxFront = (colour, kind) => {
+  const { fill, edge } = colour ?? { fill: '#dcae6e', edge: '#a8793f' };
+  return `<path d="M-154 0 H154 L142 164 Q141 175 130 175 H-130 Q-141 175 -142 164 Z" fill="${fill}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/>` +
+    `<rect x="-160" y="-10" width="320" height="28" rx="12" fill="${fill}" stroke="${edge}" stroke-width="5"/>` +
+    (kind
+      ? `<circle cy="97" r="68" fill="#fff8ea" stroke="${edge}" stroke-width="5"/><g transform="translate(0 97) scale(.92)">${toyArt[kind]({ fill: '#c9c3d6', edge: '#6d6580' })}</g>`
+      : `<ellipse cx="-84" cy="50" rx="34" ry="10" transform="rotate(-4 -84 50)" fill="#fff" opacity=".35"/>`);
+};
+
+// A children's room: flags on the wall and a rug on the floor.
+export const playroom = () => {
+  const flags = ['#f7b9c6', '#ffe7a3', '#bfe0f2', '#d3ecc0'];
+  return room('#dcefe6', '#e6c79c', 480) + `<rect x="-4000" y="466" width="10000" height="22" fill="#fff8ea"/>` +
+    line('M-1000 640 H3000 M-1000 800 H3000 M260 480 V640 M1240 480 V640 M700 640 V800 M1620 640 V800 M340 800 V1000 M1320 800 V1000', '#d9b684', 4) +
+    line('M200 40 Q1100 190 2000 40', '#b9a58a', 5) +
+    Array.from({ length: 13 }, (_, i) => {
+      const x = 260 + i * 138;
+      const y = 40 + 150 * (1 - ((x - 1100) / 900) ** 2) / 2;
+      return `<path d="M${x - 38} ${Math.round(y)} h76 l-38 66 Z" fill="${flags[i % 4]}"/>`;
+    }).join('') +
+    `<ellipse cx="1000" cy="735" rx="620" ry="150" fill="#cfc1e6"/><ellipse cx="1000" cy="735" rx="520" ry="118" fill="#ded4f0"/>`;
+};
+
 // ---------- the jigsaw picture ----------
 
 // The side of the square picture that the jigsaw is cut from.
