@@ -189,6 +189,8 @@ head). Keep those places in one table in `src/art.js`.
 
 ## 5. Cykeltur (bike ride)
 
+**Status.** Built. The open question below is still open.
+
 **Idea.** An animal cycles along a path and the child steers it around
 puddles and stones. The most game-like of the set, so keep it slow and gentle.
 
@@ -212,8 +214,8 @@ line near home ("Nu er vi snart hjemme!"), an ending line.
 **To draw.** A bike with turning wheels, the path, a puddle, a stone, an
 apple, a house, and scenery that scrolls past (trees and bushes exist).
 
-**Technical notes.** This is the first game with a running loop. Add a
-`s.frame(fn)` to the session in `src/app.js` that calls `fn` every frame and
+**Technical notes.** This is the first game with a running loop. It uses
+`s.frame(fn)` from the session in `src/app.js`, which calls `fn` every frame and
 stops when the game is left; do not call `requestAnimationFrame` directly.
 Move things by elapsed time, not per frame, so the speed is the same on every
 phone. The home button sits in the top left corner: keep the lanes below it.

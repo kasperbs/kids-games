@@ -153,6 +153,18 @@ export const tidying = {
 // around the animal, details the smaller ones.
 export const colouring = { levels: [[{}], [{ garden: true }], [{ garden: true, details: true }]] };
 
+// Cykeltur (bike ride): how long a ride takes, and for each level one ride:
+// how many lanes, how fast (in scene units a second), how many seconds there
+// are between the things in the way, and whether hedgehogs cross the path.
+export const biking = {
+  seconds: 55,
+  levels: [
+    [{ lanes: 2, speed: 240, every: 6.5 }],
+    [{ lanes: 3, speed: 290, every: 4.6 }],
+    [{ lanes: 3, speed: 330, every: 3.5, hedgehogs: true }],
+  ],
+};
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // clip id -> the Danish sentence that is spoken.
@@ -203,6 +215,11 @@ export const clips = {
   'farve-intro': 'Farvelæg! Vælg en farve og mal.',
   'farve-klar': 'Tryk på den grønne knap, når du er færdig!',
   'farve-slut': 'Hurra! Sikke et flot billede!',
+
+  'cykel-intro': 'Cykeltur! Styr uden om vandpytterne.',
+  'cykel-styr': 'Brug fingeren til at styre cyklen!',
+  'cykel-snart': 'Nu er vi snart hjemme!',
+  'cykel-slut': 'Hurra! Vi kom helt hjem!',
 };
 // The voice model cannot speak a line of only two letters, so the two shortest
 // counting words are written in a way it can: with an accent, and after a dash.

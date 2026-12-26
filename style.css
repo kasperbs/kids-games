@@ -210,6 +210,14 @@ body {
 .ring { fill: none; stroke: #2b2118; stroke-width: 9; opacity: 0; }
 .picked .ring { opacity: 1; }
 
+/* ---------- cykeltur ---------- */
+
+.leap { animation: leap .55s ease-out forwards; }
+@keyframes leap {
+  50% { transform: translate(60px, calc(var(--leap) / 2 - 70px)); }
+  100% { transform: translate(120px, var(--leap)); }
+}
+
 /* ---------- celebrations ---------- */
 
 .spark.pink { fill: #ff8fb3; stroke: #e86a94; }

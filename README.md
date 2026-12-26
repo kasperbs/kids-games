@@ -2,7 +2,7 @@
 
 Calm browser games for small children. No ads, no purchases, no points or streaks.
 
-Ten games for children of about 3 to 5, chosen from a picture menu. They
+Eleven games for children of about 3 to 5, chosen from a picture menu. They
 share six animals and a Danish voice, and each game is a few short rounds and
 then it ends. After picking a game the child picks one, two or three stars:
 the easy, the middle or the hard level.
@@ -31,6 +31,8 @@ the easy, the middle or the hard level.
 - **Farvelæg** (colouring): pick colours and fill in a picture of an animal,
   with a garden around it on two and three stars. The child says when it is
   finished.
+- **Cykeltur** (bike ride): steer an animal on a bike around puddles and stones
+  and pick up apples on the way home.
 
 It is laid out for a phone held sideways. `Plan.md` describes the games that
 are planned next.
@@ -113,6 +115,7 @@ What `play(s)` gets to work with:
 | `s.level` | 0, 1 or 2: which level was picked |
 | `s.say(...clipIds)` | speak clips in a row; a newer call cuts an older one short; resolves `true` if it finished |
 | `s.sleep(ms)`, `s.later(fn, ms)`, `s.cancel(timer)` | waiting; all of them stop when the game is left |
+| `s.frame(step)` | calls `step(seconds)` for every picture the screen shows, with the time since the last one; returns a function that stops it |
 | `s.on(type, handler)` | listen on the scene; removed when the game is left |
 | `s.praise()` | the id of a random praise clip |
 | `s.sparkle(x, y, size)` | a burst of stars; `size` is optional, 1 is the normal size |
@@ -127,6 +130,8 @@ Things that have bitten before:
   one-word lines. Prefer lines of three words or more.
 - Things that pop in use the CSS class `dealt`. Remove it before starting
   another animation on the same element (`replay(el, name, ['dealt'])`).
+- Move things by the seconds that `s.frame` gives, not by a fixed amount per
+  picture. Phones do not all show the same number of pictures a second.
 - An invisible element still catches taps. Give it `pointer-events: none`.
 
 ## Change what is said
