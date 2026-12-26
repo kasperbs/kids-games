@@ -340,9 +340,87 @@ async function givmad(tag) {
   log.push(`  no digit on screen=${!digitSeen}`);
 }
 
+// ---------- vaskeleg ----------
+async function vaskeleg(tag) {
+  const state = () => evaluate(`(() => {
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const tool = document.querySelector('.tools:not(.gone) .mover');
+    return { dirt: document.querySelector('.field.gone') ? [] : [...document.querySelectorAll('.dirt')].map((d) => ({ kind: d.dataset.kind, opacity: Number(d.style.opacity || 1), ...mid(d) })),
+             drips: document.querySelectorAll('.drip').length,
+             tool: tool && { name: tool.dataset.tool, ...mid(tool.querySelector('circle')) } };
+  })()`);
+  const move = (x, y) => mouse('mouseMoved', x, y, { buttons: 1 });
+  // Strokes to and fro over a point with the button held down.
+  const scrub = async (x, y, times) => { for (let i = 0; i < times; i++) await move(x + (i % 2 ? -25 : 25), y); };
+  const earless = await evaluate(`import('/src/art.js').then((art) => !art.dirtSpots('fro', true).concat(art.dirtSpots('fro', false)).some((spot) => spot.part === 'oerer'))`);
+  log.push(`  the frog is never asked to wash its ears=${earless}`);
+  const level = Number(process.env.LEVEL || 1);
+  const tools = { bigMud: 'sponge', smallMud: 'sponge', foam: 'shower', water: 'towel' };
+  const tested = {};
+  const kinds = [];
+  let phase = null;
+  const deadline = Date.now() + 240000;
+  while (Date.now() < deadline && !(await finaleUp())) {
+    let st = await state();
+    if (!st.dirt.length) { phase = null; await sleep(150); continue; }
+    const { kind } = st.dirt[0];
+    if (kind !== phase) {
+      phase = kind;
+      await sleep(1700);
+      st = await state();
+      kinds.push(`${st.dirt.length} ${kind}`);
+      if (!tested[kind]) await shot(`${tag}-${kind}`);
+    }
+    const [spot] = st.dirt;
+    const count = st.dirt.length;
+    if (kind === 'bubble') {
+      await click(spot.x, spot.y);
+      await sleep(60);
+      if ((await state()).dirt.length !== count - 1) log.push('  !! a tapped bubble did not pop');
+      continue;
+    }
+    if (st.tool?.name !== tools[kind]) { log.push(`  !! ${kind} came with ${st.tool?.name}`); await sleep(1000); continue; }
+    const first = !tested[kind];
+    tested[kind] = true;
+    if (first) {
+      await mouse('mousePressed', spot.x, spot.y); await scrub(spot.x, spot.y, 12); await mouse('mouseReleased', spot.x, spot.y);
+      const same = await state();
+      log.push(`  ${kind} without the ${st.tool.name}: nothing comes off=${same.dirt.length === count && same.dirt[0].opacity === 1}`);
+      await sleep(1400); // the tool hops to be noticed
+    }
+    // The shower works below itself, the other tools right where they are.
+    const below = kind === 'foam' ? 150 * (H / 920) : 0;
+    const { x, y } = (await state()).tool;
+    await mouse('mousePressed', x, y);
+    for (const target of st.dirt) {
+      await move(target.x, target.y - below);
+      if (first && target === spot) {
+        await scrub(target.x, target.y - below, 1);
+        const before = await state();
+        await shot(`${tag}-${kind}-${st.tool.name}`);
+        await sleep(800);
+        const after = await state();
+        log.push(`  ${kind} with the ${st.tool.name}: it comes off=${before.dirt[0].opacity < 1 || before.dirt.length < count}, bits fall off=${before.drips > 0}, holding still does nothing=${before.dirt[0].opacity === after.dirt[0].opacity}`);
+      }
+      await scrub(target.x, target.y - below, 11);
+      if (first && target === st.dirt[1]) await shot(`${tag}-${kind}-falling`);
+    }
+    const left = (await state()).dirt.filter((d) => d.kind === kind).length;
+    await mouse('mouseReleased', x, y);
+    if (left) log.push(`  !! the ${st.tool.name} left ${left} of ${count} ${kind}`);
+  }
+  const expected = [
+    ['6 bigMud', '6 water'],
+    ['6 bigMud', '8 bubble', '6 water'],
+    ['10 smallMud', '10 foam', '6 water'],
+  ][level];
+  const animalsWashed = [2, 2, 3][level];
+  log.push(`  washed: ${kinds.join(', ')}: as planned=${kinds.join() === Array(animalsWashed).fill(expected).flat().join()}`);
+}
+
 
 // One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad]];
+const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg]];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -399,7 +477,7 @@ try {
       const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
       await click(...btn);
       await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest').length > 0`)}`);
+      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt').length > 0`)}`);
     }
     const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     await click(...home);

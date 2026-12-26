@@ -10,8 +10,9 @@ import vendespil from './games/vendespil.js';
 import skyggespil from './games/skyggespil.js';
 import puslespil from './games/puslespil.js';
 import givmad from './games/givmad.js';
+import vaskeleg from './games/vaskeleg.js';
 
-const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad];
+const games = [gemmeleg, vendespil, skyggespil, puslespil, givmad, vaskeleg];
 
 const svg = document.getElementById('scene');
 const menu = document.getElementById('menu');
@@ -96,7 +97,7 @@ async function open(game, level) {
       lastPraise = pick;
       return `ros-${pick}`;
     },
-    sparkle: (x, y) => effects.sparkle(svg, x, y),
+    sparkle: (x, y, size) => effects.sparkle(svg, x, y, size),
     // The end of a game: the animals cheer, then the play-again button appears.
     async finale(endClip) {
       effects.lineUp(svg);

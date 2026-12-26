@@ -351,6 +351,89 @@ export const basketPicture = (n) => {
     `<g transform="translate(0 60)">${basketFront(280)}</g>`;
 };
 
+// ---------- washing ----------
+
+// The middle of the left ear. The frog has none.
+const EAR = { kat: [-42, -64], hund: [-73, 4], kanin: [-31, -103], mus: [-56, -46], raev: [-43, -64] };
+
+// Where an animal gets dirty, in its own coordinates: six big spots or ten
+// small ones, in the order ears, face, tummy, feet. rx and ry are half the
+// width and height. All animals have the same body, so only the head differs.
+export function dirtSpots(id, small) {
+  const spot = (part, rx, ry = rx) => ([x, y]) => ({ part, x, y, rx, ry });
+  const ear = EAR[id];
+  const ears = ear ? [ear, [-ear[0], ear[1]]] : [];
+  const feet = [[-30, 166], [30, 166]];
+  // An animal without ears has those two spots on its face and tummy.
+  const face = small
+    ? [[0, -30], [-42, 20], [40, 22], ...(ear ? [] : [[0, 38]])]
+    : [[38, 22], ...(ear ? [] : [[-44, 10]])];
+  const tummy = small
+    ? [[-24, 92], [26, 100], [-6, 132], ...(ear ? [] : [[30, 134]])]
+    : ear ? [[0, 112]] : [[-26, 88], [24, 130]];
+  return [
+    ...ears.map(spot('oerer', small ? 15 : 20)),
+    ...face.map(spot('ansigt', small ? 17 : 25, small ? 15 : 22)),
+    ...tummy.map(spot('mave', small ? 18 : 30, small ? 16 : 26)),
+    ...feet.map(spot('foedder', small ? 18 : 24, small ? 12 : 15)),
+  ];
+}
+
+export const mud = ({ rx, ry }) =>
+  `<g transform="scale(${rx / 30} ${ry / 30})">` +
+  `<path d="M-28 -8 C-30 -26 -10 -33 0 -26 C14 -36 32 -22 28 -6 C38 8 24 28 8 24 C0 34 -20 32 -22 18 C-36 14 -36 -2 -28 -8 Z" fill="#6b4424" stroke="#4a2c13" stroke-width="3"/>` +
+  `<path d="M-14 -14 Q-4 -20 6 -16" fill="none" stroke="#9a6c43" stroke-width="5" stroke-linecap="round"/>` +
+  `<circle cx="10" cy="8" r="4" fill="#4a2c13"/><circle cx="-10" cy="10" r="3" fill="#4a2c13"/></g>`;
+
+// A soap bubble with a radius of 1.
+export const bubble = () =>
+  `<circle r="1" fill="#dff4ff" fill-opacity=".65" stroke="#6fb7dd" stroke-width=".07"/>` +
+  `<path d="M-.62 -.2 A.66 .66 0 0 1 -.15 -.64" fill="none" stroke="#fff" stroke-width=".17" stroke-linecap="round"/>` +
+  `<circle cx=".42" cy=".45" r=".1" fill="#ffc2dd"/>`;
+
+export const foam = () =>
+  [[-17, 5, 17], [16, 7, 18], [-7, -12, 17], [13, -11, 14], [0, 13, 15]].map(([x, y, r]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#a9cfe4" stroke-width="2.5"/>`).join('') +
+  `<circle r="15" fill="#fff"/><circle cx="-10" cy="-14" r="4" fill="#d5ecf7"/><circle cx="14" cy="5" r="5" fill="#d5ecf7"/>`;
+
+export const waterDrop = () =>
+  `<path d="M0 -20 C6 -8 13 -1 13 8 A13 13 0 0 1 -13 8 C-13 -1 -6 -8 0 -20 Z" fill="#8fd0f0" stroke="#4a9fce" stroke-width="2.5" stroke-linejoin="round"/>` +
+  `<path d="M-7 8 A7 7 0 0 0 -1 15" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+
+// The tools are drawn around their middle. What has the class `flow` shows
+// only while the tool is in the hand.
+export const sponge = () =>
+  `<rect x="-98" y="-58" width="196" height="116" rx="34" fill="#ffd34f" stroke="#dba21f" stroke-width="5"/>` +
+  `<path d="M-95 14 H95 V24 Q95 55 64 55 H-64 Q-95 55 -95 24 Z" fill="#8fd16f"/>` +
+  [[-62, -28, 9], [-22, -14, 7], [14, -34, 10], [52, -16, 8], [-44, -2, 5], [74, -36, 5], [30, -4, 5]].map(([x, y, r]) =>
+    `<ellipse cx="${x}" cy="${y}" rx="${r * 1.3}" ry="${r}" fill="#e9b430"/>`).join('') +
+  `<g class="flow">${[[-88, 52, 22], [-52, 66, 26], [-10, 60, 22], [30, 68, 27], [72, 56, 24], [98, 34, 16], [-104, 26, 15]].map(([x, y, r]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#a9cfe4" stroke-width="3"/>`).join('')}</g>`;
+
+export const towel = () =>
+  line(Array.from({ length: 10 }, (_, i) => `M${-81 + i * 18} 104 V122`).join(' '), '#3f86b5', 7) +
+  `<path d="M-92 -98 Q-46 -110 0 -100 Q46 -90 92 -102 V100 Q46 112 0 102 Q-46 94 -92 106 Z" fill="#6fb7dd" stroke="#3f86b5" stroke-width="5" stroke-linejoin="round"/>` +
+  line('M-88 48 Q-46 36 0 44 Q46 54 88 42', '#fff', 14) + line('M-88 74 Q-46 62 0 70 Q46 80 88 68', '#fff', 7) +
+  line('M-40 -94 Q-34 -40 -42 20 M36 -88 Q42 -30 34 26', '#5aa3cb', 6);
+
+export const shower = () =>
+  `<g class="flow pour">${line('M-60 50 L-72 200 M-30 54 L-36 215 M0 56 V222 M30 54 L36 215 M60 50 L72 200', '#5fb0e5', 9)}</g>` +
+  line('M10 -20 Q50 -90 120 -96', '#5c6b7a', 34) + line('M10 -20 Q50 -90 120 -96', '#b9c5d0', 24) +
+  `<path d="M-52 -4 Q-46 -48 0 -48 Q46 -48 52 -4 Z" fill="#b9c5d0" stroke="#5c6b7a" stroke-width="5" stroke-linejoin="round"/>` +
+  `<rect x="-82" y="-8" width="164" height="38" rx="19" fill="#dfe6ec" stroke="#5c6b7a" stroke-width="5"/>`;
+
+// A tiled wall, a tub and a mat to stand on.
+export const bathroom = () => {
+  const tiles = Array.from({ length: 29 }, (_, i) => `M${-1000 + i * 140} -1010 V680`).join(' ') +
+    Array.from({ length: 13 }, (_, i) => `M-1000 ${-1000 + i * 140} H3000`).join(' ');
+  return room('#cfeaf4', '#e8d9c0', 680) + line(tiles, '#e6f5fa', 6) +
+    `<rect x="-4000" y="668" width="10000" height="24" fill="#a9d3e2"/>` +
+    `<ellipse cx="650" cy="800" rx="46" ry="26" fill="#e0a83c"/><ellipse cx="1350" cy="800" rx="46" ry="26" fill="#e0a83c"/>` +
+    `<path d="M470 500 H1530 Q1530 800 1350 800 H650 Q470 800 470 500 Z" fill="#ffc9d6" stroke="#e79bb0" stroke-width="6"/>` +
+    `<rect x="440" y="474" width="1120" height="46" rx="23" fill="#ffe1e8" stroke="#e79bb0" stroke-width="6"/>` +
+    `<ellipse cx="1000" cy="856" rx="330" ry="46" fill="#7cc4a4"/><ellipse cx="1000" cy="852" rx="290" ry="34" fill="#9ad8bc"/>`;
+};
+
 // ---------- the jigsaw picture ----------
 
 // The side of the square picture that the jigsaw is cut from.

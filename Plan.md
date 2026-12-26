@@ -105,17 +105,21 @@ test passing on all three levels, and neither file handles touches itself.
 
 ## 3. Vaskeleg (washing)
 
-**Idea.** An animal comes in covered in mud and the child rubs it clean.
+**Status.** Built.
+
+**Idea.** An animal comes in covered in mud and the child washes it clean.
 Rubbing something clean is satisfying at this age, and the voice names the
 parts of the body.
 
 **How it plays.**
 - One animal, drawn large in the middle, with mud spots on ears, face, tummy
   and feet.
-- Rubbing a spot with a finger makes it fade; when it is gone there is a
-  small sparkle.
+- The child picks up a sponge and rubs a spot with it. The mud fades, and bits
+  of it splash off and fall to the floor. When it is gone there is a small
+  sparkle.
 - The voice can point the way: "Vask ørerne!", "Vask maven!".
-- When all the mud is gone the animal shines and hops: "Nu er katten ren!".
+- In the end the animal is wet, and the child dries it with a towel. Then it
+  shines and hops: "Nu er katten ren!".
 
 **Levels.**
 - One star: mud only, about six big spots, two animals in a game.
@@ -123,16 +127,17 @@ parts of the body.
 - Three stars: mud, then foam that is rinsed off by dragging a shower head
   over the animal, with more and smaller spots, three animals in a game.
 
-**Spoken lines (new).** An intro ("Åh nej, dyrene er beskidte! Kan du vaske
-dem?"), body parts (ørerne, ansigtet, maven, fødderne), "Nu skal skummet
-skylles af!", "Nu er katten ren!" for each animal, an ending line.
+**Spoken lines (new).** An intro ("Åh nej, dyrene er beskidte! Tag svampen,
+og vask dem!"), body parts (ørerne, ansigtet, maven, fødderne), "Prik hul på
+alle sæbeboblerne!", "Nu skal skummet skylles af!", "Tør dyret med
+håndklædet!", "Nu er katten ren!" for each animal, an ending line.
 
-**To draw.** Mud spots, soap bubbles, foam, a shower head with drops, a
-bathroom backdrop (tiles and a tub are enough).
+**To draw.** Mud spots, a sponge, soap bubbles, foam, a shower head with
+drops, water drops, a towel, a bathroom backdrop (tiles and a tub are enough).
 
-**Technical notes.** A spot loses opacity by how far the finger has moved over
+**Technical notes.** A spot loses opacity by how far the sponge has moved over
 it, not by time, so that holding still does nothing. Decide which spot is
-under the finger by distance to the spot's middle; that is more forgiving than
+under the sponge by distance to the spot's middle; that is more forgiving than
 exact shapes.
 
 **Done when.** Every spot can be rubbed away with one finger on a phone, and
