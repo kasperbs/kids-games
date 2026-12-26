@@ -1,4 +1,7 @@
 // Every drawing in the game, as SVG text.
+
+import { colours } from './data.js';
+
 // Animals are drawn around (0,0), which is the middle of the head.
 
 // The scene, in drawing units. It is as wide as a phone held sideways.
@@ -125,8 +128,11 @@ export const animalArt = {
 export const TOP = { kat: -100, hund: -62, kanin: -164, mus: -86, raev: -106, fro: -76 };
 export const CHIN = 64;
 
-// The animal as a flat, dark shape.
-export const silhouette = (id) => animalArt[id]()
+// An animal, or a thing drawn at about the same size and place as an animal.
+export const figure = (id) => (animalArt[id] ? animalArt[id]() : `<g transform="translate(0 18) scale(1.5)">${thingArt(id)}</g>`);
+
+// The same as a flat, dark shape.
+export const silhouette = (id) => figure(id)
   .replace(/fill="(?!none)[^"]*"/g, 'fill="#4a4458"')
   .replace(/stroke="[^"]*"/g, 'stroke="#4a4458"')
   .replace(/ opacity="[^"]*"/g, '');
@@ -252,23 +258,58 @@ const cloud = (x, y, s) =>
 
 const HORIZON = 540;
 
-const backdrop =
-  `<rect x="-4000" y="-4000" width="10000" height="${4000 + HORIZON + 20}" fill="#c9ecff"/>` +
-  `<circle cx="1850" cy="105" r="110" fill="#ffe27a" opacity=".35"/><circle cx="1850" cy="105" r="74" fill="#ffd95a"/>` +
-  cloud(830, 120, 1.2) + cloud(1400, 95, 0.95) + cloud(1120, 250, 0.7) +
-  `<ellipse cx="420" cy="${HORIZON + 70}" rx="780" ry="180" fill="#a9dd8f"/>` +
-  `<ellipse cx="1560" cy="${HORIZON + 80}" rx="880" ry="200" fill="#b7e39a"/>` +
-  `<rect x="-4000" y="${HORIZON}" width="10000" height="5000" fill="#8fd16f"/>` +
-  `<ellipse cx="1000" cy="${SIZE[1] + 40}" rx="1900" ry="150" fill="#84c965"/>`;
+// The garden in summer, in snow and at night.
+const LAND = {
+  sommer: { sky: '#c9ecff', hills: ['#a9dd8f', '#b7e39a'], ground: '#8fd16f', front: '#84c965' },
+  sne: { sky: '#cfe2f1', hills: ['#e6f0f8', '#eef5fb'], ground: '#f8fbfe', front: '#e6f0f8' },
+  nat: { sky: '#2f3d6e', hills: ['#3f6d5b', '#3a6554'], ground: '#40735a', front: '#386650' },
+};
 
-const decor =
+// Snow, rain and the like. from: x, y and width of the line it falls from.
+const falling = (count, draw, slowest, [left, top, width], distance) => Array.from({ length: count }, (_, i) => {
+  // Spread evenly, but not in an order the eye can see.
+  const x = left + ((i * 0.618) % 1) * width;
+  const time = slowest * (0.7 + 0.3 * ((i * 0.37) % 1));
+  return `<g transform="translate(${Math.round(x)} ${top})"><g class="falling" style="--fall:${distance}px;--t:${time.toFixed(2)}s;--d:${(-time * ((i * 0.77) % 1)).toFixed(2)}s">${draw(i)}</g></g>`;
+}).join('');
+const flake = (i) => `<circle r="${7 + (i % 3) * 3}" fill="#fff"/>`;
+
+const landscape = (look) => {
+  const { sky, hills, ground, front } = LAND[look];
+  const above = {
+    sommer: () => `<circle cx="1850" cy="105" r="110" fill="#ffe27a" opacity=".35"/><circle cx="1850" cy="105" r="74" fill="#ffd95a"/>`,
+    sne: () => `<circle cx="1850" cy="105" r="74" fill="#fff6d6"/>`,
+    nat: () => `<circle cx="1830" cy="115" r="112" fill="#fff3c4" opacity=".16"/><path d="M1862 38 A82 82 0 1 0 1905 158 A66 66 0 0 1 1862 38 Z" fill="#fff3c4"/>` +
+      [[320, 90, 1.3], [560, 200, 0.9], [760, 70, 1.1], [980, 190, 1.4], [1180, 80, 0.9], [1370, 210, 1.1], [1560, 90, 1.3], [1660, 260, 0.8], [210, 280, 0.9]]
+        .map(([x, y, size]) => `<path d="${STAR}" transform="translate(${x} ${y}) scale(${size})" fill="#fff3c4"/>`).join(''),
+  }[look]();
+  return `<rect x="-4000" y="-4000" width="10000" height="${4000 + HORIZON + 20}" fill="${sky}"/>` + above +
+    (look === 'nat' ? '' : cloud(830, 120, 1.2) + cloud(1400, 95, 0.95) + cloud(1120, 250, 0.7)) +
+    `<ellipse cx="420" cy="${HORIZON + 70}" rx="780" ry="180" fill="${hills[0]}"/>` +
+    `<ellipse cx="1560" cy="${HORIZON + 80}" rx="880" ry="200" fill="${hills[1]}"/>` +
+    `<rect x="-4000" y="${HORIZON}" width="10000" height="5000" fill="${ground}"/>` +
+    `<ellipse cx="1000" cy="${SIZE[1] + 40}" rx="1900" ry="150" fill="${front}"/>`;
+};
+
+const flowers =
   flower(95, 800, '#ff8fb3') + flower(640, 835, '#ffffff') + flower(1190, 850, '#ffb54d') +
   flower(1650, 760, '#ffffff') + flower(1790, 830, '#ffb54d') + flower(1870, 690, '#b79cf0') +
   flower(1560, 850, '#ff8fb3') +
   tuft(560, 900) + tuft(1700, 880) + tuft(1930, 800) + tuft(1480, 640) + tuft(860, 640) + tuft(30, 660);
+const decor = (look) => ({ sommer: flowers, sne: '', nat: `<g opacity=".55">${flowers}</g>` }[look]);
+
+// Snow that lies on the hiding spots, in each spot's own coordinates.
+const snowOn = {
+  trae: '<path d="M108 122 Q140 30 250 30 Q360 30 392 122 Q350 92 305 114 Q255 84 205 114 Q150 92 108 122 Z" fill="#fff"/>',
+  hegn: Array.from({ length: 6 }, (_, i) => `<path d="M${627 + i * 58} 492 Q${627 + i * 58} 462 ${655 + i * 58} 462 Q${683 + i * 58} 462 ${683 + i * 58} 492 Q${655 + i * 58} 482 ${627 + i * 58} 492 Z" fill="#fff"/>`).join(''),
+  busk: '<path d="M1210 486 Q1290 408 1365 468 Q1325 460 1292 474 Q1250 462 1210 486 Z M1352 462 Q1400 430 1458 498 Q1425 476 1398 482 Q1375 464 1352 462 Z" fill="#fff"/>',
+  toende: '',
+  sten: '<path d="M915 796 Q965 738 1040 742 Q1115 746 1172 796 Q1130 780 1092 792 Q1040 770 1000 790 Q955 778 915 796 Z" fill="#fff"/>',
+  kasse: '',
+};
 
 // The garden with nothing in it, for behind the menu.
-export const meadow = () => backdrop + decor;
+export const meadow = () => landscape('sommer') + decor('sommer');
 
 // A plain room: a wall and a floor that starts at height y.
 export const room = (wall, floor, y) =>
@@ -281,7 +322,7 @@ export const peekPicture = () =>
   `<g transform="translate(${spotGeo.kasse.x} ${spotGeo.kasse.edge - PEEK.kanin})">${animalArt.kanin()}</g>` +
   spotArt.kasse.cover;
 
-export function garden() {
+export function garden(look) {
   const ids = Object.keys(spotGeo);
   const cuts = ids.map((id) =>
     `<clipPath id="skjul-${id}"><rect x="-400" y="-600" width="2400" height="${spotGeo[id].ground + 600}"/></clipPath>`).join('');
@@ -294,10 +335,21 @@ export function garden() {
     `<g class="spot" data-spot="${id}" transform="${move(id)}">` +
     `<g class="back">${spotArt[id].back}</g>` +
     `<g clip-path="url(#skjul-${id})"><g class="slot away"><g class="animal"></g></g></g>` +
-    `<g class="cover">${spotArt[id].cover}</g></g>`).join('');
+    `<g class="cover">${spotArt[id].cover}${look === 'sne' ? snowOn[id] : ''}</g></g>`).join('');
   return `<defs>${cuts}<clipPath id="busk-bund"><rect x="1100" y="300" width="440" height="326"/></clipPath></defs>` +
-    backdrop + decor + pads + places;
+    landscape(look) + decor(look) + pads + places +
+    (look === 'sne' ? `<g class="over">${falling(26, flake, 9, [0, -30, SIZE[0]], 1000)}</g>` : '');
 }
+
+// A corner of the garden, for the list of gardens.
+export const gardenPicture = (look) =>
+  `<svg viewBox="760 60 1240 840">${landscape(look)}${decor(look)}` +
+  ['hegn', 'sten'].map((id) => `<g transform="${move(id)}">${spotArt[id].back}${spotArt[id].cover}${look === 'sne' ? snowOn[id] : ''}</g>`).join('') +
+  `<g transform="${move('kasse')}">${peekPicture()}</g></svg>`;
+
+// A small picture for a list to choose from, drawn around its middle: 420 x 284.
+export const thumb = (background, content) =>
+  `<svg viewBox="-210 -142 420 284"><rect x="-210" y="-142" width="420" height="284" fill="${background}"/>${content}</svg>`;
 
 // ---------- cards ----------
 
@@ -315,14 +367,18 @@ export const cardBack = () =>
   `<path d="${STAR}" transform="scale(5)" fill="#fff5e8"/>`;
 
 // A card with an animal's head. The head sits in the middle, whatever the length of the ears.
-export const headCard = (id) =>
+const headCard = (id) =>
   paper('#ffffff', '#e3dccd') +
   `<g transform="translate(0 ${-0.65 * (TOP[id] + CHIN)}) scale(1.3)">${animalArt[id](false)}</g>`;
+
+// A card with a thing on it.
+const thingCard = (id) => paper('#ffffff', '#e3dccd') + `<g transform="scale(1.95)">${thingArt(id)}</g>`;
+export const faceCard = (id) => (animalArt[id] ? headCard(id) : thingCard(id));
 
 // ---------- food ----------
 
 // Drawn around its middle, about 125 wide.
-export const apple = () =>
+const apple = () =>
   line('M0 -36 Q0 -54 10 -64', '#7d5332', 7) +
   `<ellipse cx="30" cy="-56" rx="20" ry="10" transform="rotate(-18 30 -56)" fill="#58a946"/>` +
   `<path d="M0 -38 C-20 -56 -62 -48 -62 -4 C-62 36 -30 62 0 52 C30 62 62 36 62 -4 C62 -48 20 -56 0 -38 Z" fill="#e5533d" stroke="#b63a28" stroke-width="4"/>` +
@@ -330,6 +386,10 @@ export const apple = () =>
 
 // What the animals like best. Drawn around the middle, about 120 wide.
 export const foodArt = {
+  aeble: apple,
+  banan: () =>
+    `<path d="M-52 -40 C-58 18 -8 62 56 40 Q66 34 60 26 C18 28 -22 8 -30 -46 Q-34 -58 -46 -56 Q-52 -50 -52 -40 Z" fill="#ffe05c" stroke="#d9a520" stroke-width="4" stroke-linejoin="round"/>` +
+    line('M-44 -32 C-40 14 0 42 46 36', '#e9b930', 4) + `<path d="M-50 -46 Q-52 -66 -40 -68 L-34 -52 Z" fill="#8a6a2b"/><path d="M52 42 Q66 40 66 30 L58 26 Z" fill="#8a6a2b"/>`,
   gulerod: () =>
     `<g transform="rotate(38)">` + line('M0 -44 Q-22 -60 -20 -80 M0 -44 Q-2 -66 4 -86 M0 -44 Q18 -58 26 -74', '#4f9e45', 10) +
     `<path d="M-24 -34 Q-24 -48 0 -48 Q24 -48 24 -34 Q20 24 2 66 Q0 70 -2 66 Q-20 24 -24 -34 Z" fill="#ff9f43" stroke="#d97a1f" stroke-width="3.5" stroke-linejoin="round"/>` +
@@ -369,12 +429,18 @@ export const blanket = (x, y, width, height) => {
     `</g><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="36" fill="none" stroke="#e8788d" stroke-width="7"/>`;
 };
 
-// What is left of an apple, drawn from its foot at (0,0).
-export const appleCore = () =>
+// What is left when it has been eaten, drawn from its foot at (0,0).
+const appleCore = () =>
   line('M0 -60 Q0 -72 7 -80', '#7d5332', 5) +
   `<path d="M-24 -58 Q0 -70 24 -58 Q4 -32 26 -2 H-26 Q-4 -32 -24 -58 Z" fill="#fff3cf" stroke="#d8b676" stroke-width="3" stroke-linejoin="round"/>` +
   `<path d="M-25 -58 Q0 -71 25 -58 L18 -51 Q0 -60 -18 -51 Z" fill="#e5533d"/>` +
   `<ellipse cx="0" cy="-31" rx="3.5" ry="6" fill="#7d5332"/>`;
+
+export const leftovers = {
+  aeble: appleCore,
+  banan: () => `<path d="M0 -58 C-6 -40 -34 -30 -40 -6 C-28 -14 -14 -14 -8 -4 C-4 -14 6 -14 10 -4 C16 -14 30 -14 40 -4 C36 -30 10 -40 8 -58 Z" fill="#ffe05c" stroke="#d9a520" stroke-width="3" stroke-linejoin="round"/><path d="M-2 -56 h12 v-9 h-10 Z" fill="#8a6a2b"/>`,
+  gulerod: () => line('M0 -26 Q-16 -46 -14 -66 M2 -26 Q2 -50 6 -70 M4 -26 Q18 -42 24 -58', '#4f9e45', 8) + `<path d="M-19 -26 Q0 -36 21 -26 L15 -2 H-13 Z" fill="#ff9f43" stroke="#d97a1f" stroke-width="3" stroke-linejoin="round"/>`,
+};
 
 // A bowl, drawn around the middle of its rim, with something in it or empty.
 export const bowl = (content = '') =>
@@ -395,15 +461,15 @@ export const basketFront = (width) => {
     `<rect x="${-half - 8}" y="-10" width="${width + 16}" height="30" rx="15" fill="#dba766" stroke="#8a5f34" stroke-width="4"/>`;
 };
 
-// A basket with n apples to count, in two rows. It takes up a card's space.
-export const basketPicture = (n) => {
+// A basket with n pieces of a food to count, in two rows. It takes up a card's space.
+export const basketPicture = (n, food) => {
   const front = Math.ceil(n / 2);
-  const applesInRow = (count, y) => Array.from({ length: count }, (_, i) =>
-    `<g transform="translate(${(i - (count - 1) / 2) * 68} ${y}) scale(.52)">${apple()}</g>`).join('');
+  const piecesInRow = (count, y) => Array.from({ length: count }, (_, i) =>
+    `<g transform="translate(${(i - (count - 1) / 2) * 68} ${y}) scale(.52)">${foodArt[food]()}</g>`).join('');
   return `<rect x="${-CW / 2}" y="${-CH / 2}" width="${CW}" height="${CH}" fill="transparent"/>` +
     line('M-128 60 C-128 -205 128 -205 128 60', '#a8733c', 14) +
     `<g transform="translate(0 60)">${basketBack(280)}</g>` +
-    applesInRow(n - front, -48) + applesInRow(front, 18) +
+    piecesInRow(n - front, -48) + piecesInRow(front, 18) +
     `<g transform="translate(0 60)">${basketFront(280)}</g>`;
 };
 
@@ -562,12 +628,7 @@ export function worn(animal, { id, slot }) {
 
 const WINDOW = [225, 60, 700, 500]; // x, y, width, height
 
-const falling = (count, draw, slowest) => Array.from({ length: count }, (_, i) => {
-  // Spread evenly, but not in an order the eye can see.
-  const x = WINDOW[0] + ((i * 0.618) % 1) * WINDOW[2];
-  const time = slowest * (0.7 + 0.3 * ((i * 0.37) % 1));
-  return `<g transform="translate(${Math.round(x)} ${WINDOW[1] - 30})"><g class="falling" style="--t:${time.toFixed(2)}s;--d:${(-time * ((i * 0.77) % 1)).toFixed(2)}s">${draw(i)}</g></g>`;
-}).join('');
+const FROM = [WINDOW[0], WINDOW[1] - 30, WINDOW[2]]; // where rain and snow fall from
 
 const outside = {
   regn: () =>
@@ -575,12 +636,12 @@ const outside = {
     [[340, 130, 1.3], [620, 110, 1.5], [850, 140, 1.2]].map(([x, y, k]) =>
       `<g transform="translate(${x} ${y}) scale(${k})" fill="#7d90a1"><ellipse rx="90" ry="34"/><ellipse cx="-40" cy="-22" rx="46" ry="32"/><ellipse cx="24" cy="-30" rx="56" ry="40"/></g>`).join('') +
     `<ellipse cx="330" cy="520" rx="70" ry="13" fill="#9cc3dc"/><ellipse cx="840" cy="528" rx="60" ry="12" fill="#9cc3dc"/>` +
-    falling(34, () => line('M0 0 L-6 34', '#3f86b5', 6), 1),
+    falling(34, () => line('M0 0 L-6 34', '#3f86b5', 6), 1, FROM, 560),
   sne: () =>
     `<rect x="200" y="40" width="760" height="540" fill="#b9d3e8"/><ellipse cx="380" cy="570" rx="420" ry="140" fill="#fff"/><ellipse cx="860" cy="580" rx="380" ry="130" fill="#eef5fb"/>` +
     [[300, 440, 1], [860, 430, 1.15]].map(([x, y, k]) =>
       `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-9" y="20" width="18" height="34" fill="#7d5332"/><path d="M0 -110 L52 -30 H26 L64 28 H-64 L-26 -30 H-52 Z" fill="#4f8a6a"/><path d="M0 -110 L26 -70 Q0 -56 -26 -70 Z M-52 -30 L-30 -62 Q0 -38 30 -62 L52 -30 Q0 -12 -52 -30 Z" fill="#fff"/></g>`).join('') +
-    falling(30, (i) => `<circle r="${7 + (i % 3) * 3}" fill="#fff"/>`, 5),
+    falling(30, flake, 5, FROM, 560),
   sol: () =>
     `<rect x="200" y="40" width="760" height="540" fill="#9fdcff"/><ellipse cx="380" cy="560" rx="420" ry="120" fill="#a9dd8f"/><ellipse cx="860" cy="570" rx="380" ry="110" fill="#8fd16f"/>` +
     `<g transform="translate(790 185)"><g class="sunbeams">${line(Array.from({ length: 12 }, (_, i) => {
@@ -589,6 +650,10 @@ const outside = {
     }).join(' '), '#ffd95a', 13)}</g><circle r="74" fill="#ffd95a"/></g>` +
     cloud(400, 150, 0.8) + flower(300, 500, '#ff8fb3') + flower(850, 505, '#ffffff'),
 };
+
+// The weather outside, for the list of outfits, with something in front of it.
+export const weatherPicture = (weather, content) =>
+  `<svg viewBox="${WINDOW[0]} ${WINDOW[1] + 13} ${WINDOW[2]} 474">${outside[weather]()}<g transform="translate(${WINDOW[0] + WINDOW[2] / 2} 300)">${content}</g></svg>`;
 
 // The weather is seen through a big window. The wall beside it is for a shelf.
 export const windowRoom = (weather) => {
@@ -611,6 +676,14 @@ export const plank = (x, y, width) =>
 
 // Drawn around the middle, about 100 wide, in any colour from data.js.
 export const toyArt = {
+  and: ({ fill, edge }) =>
+    `<path d="M-52 6 C-46 14 -34 14 -26 6 C-18 -2 -6 0 6 2 C28 6 44 -4 56 -16 C62 22 40 46 2 46 C-32 46 -52 32 -52 6 Z" fill="${fill}" stroke="${edge}" stroke-width="4" stroke-linejoin="round"/>` +
+    `<circle cx="-24" cy="-22" r="27" fill="${fill}" stroke="${edge}" stroke-width="4"/><path d="M-47 -26 L-68 -20 Q-70 -10 -58 -10 L-45 -12 Z" fill="#ff9f43" stroke="#d97a1f" stroke-width="3" stroke-linejoin="round"/>` +
+    `<path d="M4 16 Q22 34 42 10 Q30 8 24 12 Q14 8 4 16 Z" fill="#fff" opacity=".5"/><circle cx="-31" cy="-28" r="4.5" fill="${INK}"/>`,
+  ballon: ({ fill, edge }) =>
+    line('M0 34 Q-12 46 2 54 Q12 60 2 68', '#7a6f63', 3) +
+    `<path d="M0 26 C-28 18 -42 -4 -40 -26 C-38 -52 -20 -64 0 -64 C20 -64 38 -52 40 -26 C42 -4 28 18 0 26 Z" fill="${fill}" stroke="${edge}" stroke-width="4"/>` +
+    `<path d="M0 24 L-8 37 H8 Z" fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="-17" cy="-38" rx="8" ry="13" transform="rotate(24 -17 -38)" fill="#fff" opacity=".6"/>`,
   bold: ({ fill, edge }) =>
     `<circle r="48" fill="${fill}" stroke="${edge}" stroke-width="4"/>` +
     `<path d="M-46 -13 Q0 12 46 -13 L47 8 Q0 34 -47 8 Z" fill="#fff"/><circle r="48" fill="none" stroke="${edge}" stroke-width="4"/>` +
@@ -630,6 +703,17 @@ export const toyArt = {
     both(`<circle cx="-13" cy="-28" r="4" fill="${INK}"/>`) + line('M0 -14 V-9 M-6 -8 Q0 -4 6 -8', INK, 2.5),
 };
 
+// Any thing from data.js, drawn around its middle and about 125 wide.
+const TOY_COLOURS = { bold: 'roed', klods: 'blaa', bil: 'groen', bamse: 'brun', and: 'gul', ballon: 'lilla' };
+// Clothes are drawn around where they sit on the body: how far down to move them, and their size.
+const CLOTHES_MIDDLE = { regnhat: [20, 1], regnjakke: [4, 0.95], gummistoevler: [3, 1.2], hue: [26, 0.95], halstoerklaede: [-26, 1.1], solbriller: [4, 1.1] };
+export const thingArt = (id) => {
+  if (foodArt[id]) return foodArt[id]();
+  if (toyArt[id]) return `<g transform="scale(1.2)">${toyArt[id](colours.find((colour) => colour.id === TOY_COLOURS[id]))}</g>`;
+  const [down, size] = CLOTHES_MIDDLE[id];
+  return `<g transform="scale(${size}) translate(0 ${down})">${clothesArt[id]()}</g>`;
+};
+
 // A box in two halves, so that toys can lie in it. Drawn around the middle of
 // its upper edge, 300 wide and reaching 175 down.
 export const boxBack = () => `<path d="M-150 0 L-132 -34 H132 L150 0 V30 H-150 Z" fill="#8a6234" stroke="#6b4a24" stroke-width="4" stroke-linejoin="round"/>`;
@@ -645,9 +729,9 @@ export const boxFront = (colour, kind) => {
 };
 
 // A children's room: flags on the wall and a rug on the floor.
-export const playroom = () => {
+export const playroom = (wall) => {
   const flags = ['#f7b9c6', '#ffe7a3', '#bfe0f2', '#d3ecc0'];
-  return room('#dcefe6', '#e6c79c', 480) + `<rect x="-4000" y="466" width="10000" height="22" fill="#fff8ea"/>` +
+  return room(wall, '#e6c79c', 480) + `<rect x="-4000" y="466" width="10000" height="22" fill="#fff8ea"/>` +
     line('M-1000 640 H3000 M-1000 800 H3000 M260 480 V640 M1240 480 V640 M700 640 V800 M1620 640 V800 M340 800 V1000 M1320 800 V1000', '#d9b684', 4) +
     line('M200 40 Q1100 190 2000 40', '#b9a58a', 5) +
     Array.from({ length: 13 }, (_, i) => {
@@ -657,6 +741,54 @@ export const playroom = () => {
     }).join('') +
     `<ellipse cx="1000" cy="735" rx="620" ry="150" fill="#cfc1e6"/><ellipse cx="1000" cy="735" rx="520" ry="118" fill="#ded4f0"/>`;
 };
+
+// ---------- the levels: a girl who grows ----------
+
+const SKIN = ['#ffd9b8', '#dba277'];
+const HAIR = ['#8a5a2b', '#64401c'];
+const girlFace = (eyeY, apart, size, cheekY) =>
+  eye(-apart, eyeY, size) + eye(apart, eyeY, size) + both(`<circle cx="${-apart - 12}" cy="${cheekY}" r="8.5" fill="${PINK}" opacity=".8"/>`);
+const bow = (x, y, size) =>
+  `<g transform="translate(${x} ${y}) scale(${size})" fill="#ff5f8f" stroke="#c93b68" stroke-width="3" stroke-linejoin="round"><path d="M0 0 L-22 -13 V13 Z M0 0 L22 -13 V13 Z"/><circle r="6"/></g>`;
+// An arm or a leg from one point to another, with a round end.
+const limb = (d, width) => line(d, SKIN[1], width + 5) + line(d, SKIN[0], width);
+
+// Her head at each level, drawn around its middle and about 130 wide.
+const girlHead = [
+  // A toddler: a fringe and two short pigtails.
+  () =>
+    both(`<path d="M-46 -26 C-80 -58 -98 -22 -76 2 C-66 8 -52 -4 -46 -26 Z" fill="${HAIR[0]}" stroke="${HAIR[1]}" stroke-width="3"/>`) +
+    `<ellipse rx="54" ry="51" fill="${SKIN[0]}" stroke="${SKIN[1]}" stroke-width="3"/>` +
+    `<path d="M-55 2 C-62 -72 62 -72 55 2 C48 -16 40 -24 30 -28 Q0 -14 -30 -28 C-40 -24 -48 -16 -55 2 Z" fill="${HAIR[0]}" stroke="${HAIR[1]}" stroke-width="3" stroke-linejoin="round"/>` +
+    both(`<circle cx="-50" cy="-26" r="8" fill="#ff5f8f" stroke="#c93b68" stroke-width="2.5"/>`) +
+    girlFace(4, 21, 8.5, 20) + line('M-13 24 Q0 38 13 24', '#b5563f', 4),
+  // A bigger girl: long braids with bows, and a wide smile.
+  () =>
+    both([[-56, 22, 15], [-61, 46, 14], [-63, 69, 12]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${HAIR[0]}" stroke="${HAIR[1]}" stroke-width="3"/>`).join('') +
+      line('M-64 88 L-66 100 M-60 88 L-58 100', HAIR[0], 7)) +
+    `<ellipse rx="50" ry="50" fill="${SKIN[0]}" stroke="${SKIN[1]}" stroke-width="3"/>` +
+    `<path d="M-52 24 C-72 -76 72 -76 52 24 C50 0 40 -18 6 -34 C-10 -16 -42 -8 -52 24 Z" fill="${HAIR[0]}" stroke="${HAIR[1]}" stroke-width="3" stroke-linejoin="round"/>` +
+    both(bow(-63, 84, 0.55)) + girlFace(4, 19, 7.5, 19) +
+    `<path d="M-15 21 Q0 26 15 21 Q12 39 0 39 Q-12 39 -15 21 Z" fill="#fff" stroke="#b5563f" stroke-width="3" stroke-linejoin="round"/>`,
+];
+
+// All of her, standing on the ground at (0,0). She is drawn to the same scale
+// at every level, so it shows how much she has grown.
+export const girl = [
+  () =>
+    limb('M-14 -34 V-10', 15) + limb('M14 -34 V-10', 15) + both('<path d="M-30 0 Q-32 -14 -16 -14 H-5 V0 Z" fill="#e5533d" stroke="#a93423" stroke-width="3" stroke-linejoin="round"/>') +
+    limb('M-24 -84 L-48 -52', 13) +
+    `<path d="M-24 -96 H24 L46 -34 Q0 -22 -46 -34 Z" fill="#ff8fb3" stroke="#d9608a" stroke-width="3" stroke-linejoin="round"/>` +
+    [[-18, -52], [6, -46], [22, -62], [-6, -72]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff"/>`).join('') +
+    `<g transform="translate(58 -48) rotate(10) scale(.62)">${toyArt.bamse({ fill: '#c98f52', edge: '#8a5f34' })}</g>` + limb('M24 -84 L46 -58', 13) +
+    `<g transform="translate(0 -136)">${girlHead[0]()}</g>`,
+  () =>
+    limb('M-15 -76 V-10', 15) + limb('M15 -76 V-10', 15) + both('<path d="M-32 0 Q-34 -14 -18 -14 H-6 V0 Z" fill="#4f9fd0" stroke="#2f6f9c" stroke-width="3" stroke-linejoin="round"/><rect x="-24" y="-30" width="18" height="13" rx="4" fill="#fff" stroke="#c9d6e2" stroke-width="2.5"/>') +
+    limb('M-24 -138 L-50 -92', 13) + limb('M24 -136 L88 -172', 13) +
+    `<path d="M-25 -150 H25 L30 -112 L52 -58 Q0 -44 -52 -58 L-30 -112 Z" fill="#a98be0" stroke="#7a5cb5" stroke-width="3" stroke-linejoin="round"/>` +
+    line('M-30 -110 Q0 -102 30 -110', '#7a5cb5', 6) + `<path d="${STAR}" transform="translate(0 -128) scale(.8)" fill="#ffd95a"/>` +
+    `<g transform="translate(0 -196)">${girlHead[1]()}</g>`,
+];
 
 // The button that says something is finished: a green tick.
 export const doneMark = () =>

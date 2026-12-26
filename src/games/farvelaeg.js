@@ -25,17 +25,15 @@ export default {
       ['roed', 'blaa', 'groen', 'orange'].map((id, i) => `<circle cx="355" cy="${66 + i * 96}" r="38" fill="${paint(id)}"/>`).join('') + `</svg>`;
   },
 
-  // The pictures to choose from, instead of the three star levels.
-  choices: colouring.map(({ id, name, stars }) => ({
-    name, stars, picture: () => `<svg viewBox="0 0 ${PAGE.join(' ')}">${motifs[id]()}</svg>`,
-  })),
+  choices: colouring.choices,
+  picture: ({ motif }) => `<svg viewBox="0 0 ${PAGE.join(' ')}">${motifs[motif]()}</svg>`,
 
   play(s) {
     const { svg } = s;
     svg.innerHTML = room('#f3e6d3', '#f3e6d3', 4000) +
       `<defs><clipPath id="papir">${frame('')}</clipPath></defs>` +
       `<g class="picture" transform="translate(${PAPER.join(' ')})"><g transform="translate(10 12)">${frame('fill="#d9c6a8"')}</g>` +
-      `<g clip-path="url(#papir)">${motifs[colouring[s.level].id]()}</g>${frame(`fill="none" stroke="${INK}" stroke-width="7"`)}</g>` +
+      `<g clip-path="url(#papir)">${motifs[s.choice.motif]()}</g>${frame(`fill="none" stroke="${INK}" stroke-width="7"`)}</g>` +
       `<g class="pots">${colours.map(({ id, fill, edge }, i) =>
         `<g class="pot" data-colour="${id}" transform="translate(${POTS.x[i % 2]} ${POTS.y + Math.floor(i / 2) * POTS.step})">` +
         `<g class="animal dealt" style="--i:${i}"><circle class="ring" r="${POTS.radius + 14}"/><circle r="${POTS.radius}" fill="${fill}" stroke="${edge}" stroke-width="6"/>` +

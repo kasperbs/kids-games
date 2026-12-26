@@ -1,9 +1,8 @@
 // Hvad spiser dyrene? (what do the animals eat): every animal has one kind of
-// food it likes, and the child finds it. One animal at a time, and three at
-// once on the hard level.
+// food it likes, and the child finds it.
 
-import { animals, favourites } from '../data.js';
-import { animalArt, blanket, foodArt, room, SIZE } from '../art.js';
+import { favourites } from '../data.js';
+import { animalArt, blanket, foodArt, room, thumb, SIZE } from '../art.js';
 import { goHome, makeDragger } from '../drag.js';
 import { eat, refuse } from '../give.js';
 import { makePrompter } from '../prompter.js';
@@ -14,10 +13,10 @@ const NEAR = 260;   // letting go this close to an animal counts as giving it th
 const MOUTH = 30;   // how far the mouth is below the middle of the head
 const TUMMY = 110;
 
-// One animal sits beside the food, three sit in a row above it.
-// size: how much bigger than they are drawn. cloth: x, y, width, height.
-const ONE = { size: 2, animals: [[520, 400]], cloth: [1090, 150, 800, 620], columns: 2, food: 2.1 };
-const THREE = { size: 1.2, animals: [[420, 250], [1000, 250], [1580, 250]], cloth: [160, 590, 1680, 270], columns: 6, food: 1.55 };
+const SIZE_UP = 1.25; // how much bigger the animals are than they are drawn
+const ROW_Y = 250;    // the height of the row of animals (middle of the head)
+const FOOD_SIZE = 1.55;
+const CLOTH = { y: 590, height: 270, each: 280 }; // the blanket, and how wide it is for each kind of food
 
 export default {
   name: 'Hvad spiser dyrene?',
@@ -27,18 +26,19 @@ export default {
     `<g transform="translate(155 205) scale(1.05)">${animalArt.kat()}</g>` +
     `<g transform="translate(310 150) scale(1.15)">${foodArt.fisk()}</g><g transform="translate(320 305) scale(1.1)">${foodArt.gulerod()}</g></svg>`,
 
+  choices: favourites.choices,
+  picture: ({ animals }) => thumb('#ffe3b8', animals.map((id, i) =>
+    `<g transform="translate(${(i - (animals.length - 1) / 2) * 128} -10) scale(.68)">${animalArt[id]()}</g>`).join('')),
+
   play(s) {
     const { svg } = s;
-    const rounds = favourites.levels[s.level];
+    const { animals: ids, kinds } = s.choice;
     svg.innerHTML = room('#ffeccb', '#a9dd8f', 470) + `<g class="field"></g>`;
     const field = svg.querySelector('.field');
 
-    let round = 0;
-    let deck;           // the animals in the order they come
-    let guests = [];    // the animals in this round: { id, el, x, y, fed }
+    let guests = [];    // the hungry animals: { id, el, x, y, fed }
     let things = [];    // the food: things for the dragger, with `id`, and `eaten` once given away
     let latest;         // the animal that was fed last
-    let place;          // ONE or THREE
 
     const hungry = () => guests.filter((guest) => !guest.fed);
     const likes = (guest, thing) => favourites.food.find((food) => food.id === thing.id).eater === guest.id;
@@ -49,36 +49,34 @@ export default {
       nudge: () => replay(hungry()[0].el, 'hint', ['dealt', 'wiggle', 'cheer']),
     });
 
-    function startRound(...first) {
-      const { eaters, food: kinds } = rounds[round];
-      place = eaters === 1 ? ONE : THREE;
-      const ids = deck.splice(0, eaters);
+    function start() {
       const right = favourites.food.filter((food) => ids.includes(food.eater));
-      const others = shuffle(favourites.food.filter((food) => !ids.includes(food.eater))).slice(0, kinds - eaters);
+      const others = shuffle(favourites.food.filter((food) => !ids.includes(food.eater))).slice(0, kinds - ids.length);
       const food = shuffle([...right, ...others]);
 
-      const [left, top, width, height] = place.cloth;
-      field.innerHTML = blanket(...place.cloth) +
+      const width = kinds * CLOTH.each;
+      const left = (SIZE[0] - width) / 2;
+      const spots = ids.map((_, i) => Math.round((SIZE[0] * (i + 1)) / (ids.length + 1)));
+      field.innerHTML = blanket(left, CLOTH.y, width, CLOTH.height) +
         ids.map((id, i) =>
-          `<g class="guest" data-animal="${id}" transform="translate(${place.animals[i].join(' ')}) scale(${place.size})">` +
+          `<g class="guest" data-animal="${id}" transform="translate(${spots[i]} ${ROW_Y}) scale(${SIZE_UP})">` +
           `<g class="animal dealt" style="--i:${i};--blink:${i * 0.8}s">${animalArt[id]()}</g></g>`).join('') +
         food.map(({ id }, i) =>
           `<g class="mover glide" data-food="${id}"><g class="bite"><g class="animal dealt" style="--i:${i + 1}">` +
-          `<circle r="${place.food * 68}" fill="transparent"/><g transform="scale(${place.food})">${foodArt[id]()}</g></g></g></g>`).join('');
+          `<circle r="${FOOD_SIZE * 68}" fill="transparent"/><g transform="scale(${FOOD_SIZE})">${foodArt[id]()}</g></g></g></g>`).join('');
       guests = ids.map((id, i) => ({
-        id, fed: false, el: field.querySelectorAll('.guest .animal')[i], x: place.animals[i][0], y: place.animals[i][1],
+        id, fed: false, el: field.querySelectorAll('.guest .animal')[i], x: spots[i], y: ROW_Y,
       }));
-      const lines = Math.ceil(food.length / place.columns);
       things = food.map(({ id }, i) => {
         const thing = {
           id, eaten: false, el: field.querySelectorAll('.mover')[i],
-          homeX: left + (((i % place.columns) + 0.5) * width) / place.columns,
-          homeY: top + ((Math.floor(i / place.columns) + 0.5) * height) / lines,
+          homeX: left + (i + 0.5) * CLOTH.each,
+          homeY: CLOTH.y + CLOTH.height / 2,
         };
         goHome(thing);
         return thing;
       });
-      prompter.ask(...first);
+      prompter.ask('livret-intro');
     }
 
     async function give(thing, guest) {
@@ -92,7 +90,7 @@ export default {
       thing.eaten = true;
       prompter.stop();
       const said = s.say(`spiser-${guest.id}`);
-      await eat(s, thing, guest.el, guest.x, guest.y + MOUTH * place.size);
+      await eat(s, thing, guest.el, guest.x, guest.y + MOUTH * SIZE_UP);
       s.sparkle(guest.x, guest.y, 0.8);
       chime();
       const finished = await said;
@@ -100,13 +98,7 @@ export default {
       if (hungry().length) { if (finished) prompter.ask(); return; }
 
       await s.say(s.praise());
-      field.classList.add('gone');
-      await s.sleep(450);
-      field.innerHTML = '';
-      field.classList.remove('gone');
-      round++;
-      if (round === rounds.length) { s.finale('livret-slut'); return; }
-      startRound();
+      s.finale('livret-slut');
     }
 
     makeDragger(s, {
@@ -114,7 +106,7 @@ export default {
         const el = hungry().length > 0 && element.closest('.mover');
         return el && things.find((thing) => thing.el === el && !thing.eaten);
       },
-      targets: () => guests.flatMap((guest) => [0, TUMMY].map((y) => ({ x: guest.x, y: guest.y + y * place.size, guest }))),
+      targets: () => guests.flatMap((guest) => [0, TUMMY].map((y) => ({ x: guest.x, y: guest.y + y * SIZE_UP, guest }))),
       reach: () => NEAR,
       drop: (thing, { guest }) => give(thing, guest),
       // A tap gives the food to the animal the voice asks about.
@@ -122,9 +114,8 @@ export default {
     });
 
     (async () => {
-      deck = shuffle(animals.map((animal) => animal.id));
       await s.sleep(300);
-      startRound('livret-intro');
+      start();
     })();
   },
 };

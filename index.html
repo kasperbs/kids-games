@@ -17,14 +17,26 @@
 
   <div id="menu"></div>
   <div id="levels" hidden></div>
+  <div id="choices" hidden></div>
 
   <button id="home" class="round" hidden aria-label="Hjem">
     <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 50 L50 24 L80 50 M30 44 V76 H70 V44"/></svg>
   </button>
-
-  <button id="again" class="round" hidden aria-label="Spil igen">
-    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M76 50 A26 26 0 1 1 66 29.5 M68 12 V31 H49"/></svg>
+  <button id="back" class="round" hidden aria-label="Tilbage">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M80 50 H24 M46 26 L22 50 L46 74"/></svg>
   </button>
+
+  <div id="ending" hidden>
+    <button id="again" class="round" aria-label="Spil igen">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M76 50 A26 26 0 1 1 66 29.5 M68 12 V31 H49"/></svg>
+    </button>
+    <button id="list" class="round" aria-label="Vælg en anden">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 24 H42 V42 H22 Z M58 24 H78 V42 H58 Z M22 58 H42 V76 H22 Z M58 58 H78 V76 H58 Z"/></svg>
+    </button>
+    <button id="next" class="round" aria-label="Næste">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 50 H76 M54 26 L78 50 L54 74"/></svg>
+    </button>
+  </div>
 
   <div id="turn">
     <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="30" y="10" width="40" height="80" rx="8"/><path d="M45 80 H55"/></svg>

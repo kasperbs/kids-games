@@ -47,7 +47,7 @@ const wheel = (x, y, r) => circle('wheel', x, y, r) + dot(x, y, r * 0.22);
 const starShape = 'M0 -60 L18 -24 L57 -18 L28 10 L35 49 L0 30 L-35 49 L-28 10 L-57 -18 L-18 -24 Z';
 
 export const motifs = {
-  // ---------- one star ----------
+  // ---------- easy ----------
 
   kanin: () =>
     backdrop('sky') + circle('sun', W - 170, 150, 98) + oval('hill', 500, 730, 860, 270) +
@@ -96,7 +96,7 @@ export const motifs = {
     [[1050, 680], [1098, 680], [1075, 725]].map(([x, y]) => dot(x, y, 5)).join('') +
     oval('cookie', 190, 770, 120, 48) + dot(150, 762, 8) + dot(200, 785, 8) + dot(240, 760, 8),
 
-  // ---------- two stars ----------
+  // ---------- middle ----------
 
   hus: () =>
     backdrop('sky') + circle('sun', 140, 130, 85) + cloud(400, 130, 0.85) + oval('hill', 950, 640, 760, 230) + box('grass', -20, 620, W + 40, 260) +
@@ -148,7 +148,7 @@ export const motifs = {
       box('trunk', 1048, 640, 60, 115) + circle('tree', 1077, 590, 82) + flower(870, 800, 0.62, 0) + flower(1190, 800, 0.62, 0);
   },
 
-  // ---------- three stars ----------
+  // ---------- hard ----------
 
   slot: () => {
     const flag = (x, y, side) => ink(`M${x} ${y} V${y - 105}`) + path('flag', `M${x} ${y - 105} L${x + side * 100} ${y - 72} L${x} ${y - 38} Z`);

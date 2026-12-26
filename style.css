@@ -180,7 +180,7 @@ body {
 /* ---------- påklædning ---------- */
 
 .falling { animation: falling var(--t) var(--d) linear infinite; }
-@keyframes falling { to { transform: translateY(560px); } }
+@keyframes falling { to { transform: translateY(var(--fall)); } }
 .sunbeams { animation: sunbeams 40s linear infinite; }
 @keyframes sunbeams { to { transform: rotate(360deg); } }
 .size { transition: transform .35s; }
@@ -203,7 +203,7 @@ body {
 }
 /* The outlines are equally thick whatever size a part is drawn in. */
 .part * { vector-effect: non-scaling-stroke; stroke-width: max(2px, .33vw); }
-.tile .part *, .choice-picture .part * { stroke-width: 1.4px; }
+.tile .part *, .pick .part * { stroke-width: 1.4px; }
 .face { pointer-events: none; }
 .picture:not(.alive) .eye { animation: none; }
 .pots { transition: opacity .4s; }
@@ -282,7 +282,7 @@ body {
   50% { translate: 0 -1.2vmin; }
 }
 
-/* ---------- the stars: how hard the game should be ---------- */
+/* ---------- the girls: how hard the game should be ---------- */
 
 #levels {
   position: fixed;
@@ -304,57 +304,61 @@ body {
 }
 .level:active { scale: .96; }
 .level svg { display: block; width: 100%; height: 100%; }
-.level path {
-  fill: #ffd95a;
-  stroke: #f2b632;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
+
+/* ---------- the list: which short game to play ---------- */
+
+:root {
+  /* The home button, and the back button under it, in the upper left corner. */
+  --button: clamp(48px, 13vmin, 84px);
+  --corner: max(2.5vmin, env(safe-area-inset-left), env(safe-area-inset-right));
 }
-
-/* ---------- pictures to choose from: four in a row, a row for each number of stars ---------- */
-
-#levels.pictures {
-  /* Room for the home button on the left, and as much on the right. */
-  --side: calc(max(2.5vmin, env(safe-area-inset-left), env(safe-area-inset-right)) + clamp(48px, 13vmin, 84px) + 2vmin);
-  --gap: 2.4vmin;
+#choices {
+  /* Room for the buttons on the left, and as much on the right. */
+  --side: calc(var(--corner) + var(--button) + 2vmin);
+  --gap: 2.8vmin;
+  position: fixed;
+  inset: 0;
+  display: flex;
   flex-wrap: wrap;
   align-content: center;
+  justify-content: center;
   gap: var(--gap);
   padding: 0 calc(var(--side) - 1px);
 }
-.choice-picture {
+.pick {
   position: relative;
-  width: min((100vw - 2 * var(--side) - 3 * var(--gap)) / 4, (100vh - 4 * var(--gap)) / 3 * 1.477);
+  width: min(
+    (100vw - 2 * var(--side) - (var(--columns) - 1) * var(--gap)) / var(--columns),
+    (100vh - (var(--rows) + 1.6) * var(--gap)) / var(--rows) * 1.477);
   aspect-ratio: 1.477;
   padding: 0;
-  border: .7vmin solid #fff;
-  border-radius: 2.6vmin;
+  border: .9vmin solid #fff;
+  border-radius: 3.2vmin;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 .9vmin 0 #d9d2c4, 0 1.6vmin 3vmin rgba(0, 0, 0, .18);
+  box-shadow: 0 1.1vmin 0 #d9d2c4, 0 2vmin 3.6vmin rgba(0, 0, 0, .18);
   cursor: pointer;
 }
-.choice-picture:active { scale: .96; }
-.choice-picture > svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-.choice-picture .eye { animation: none; }
-.choice-picture .badge {
+.pick:active { scale: .96; }
+.pick svg { pointer-events: none; }
+.pick > svg:first-child { display: block; width: 100%; height: 100%; }
+.pick .eye, .pick .falling, .pick .cloud > g, .pick .sunbeams { animation-play-state: paused; }
+.tick {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: auto;
-  height: 24%;
-  padding: 1% 2%;
-  border-top-left-radius: 2vmin;
-  background: #fff8e6;
+  right: 3%;
+  bottom: 4%;
+  width: 17%;
 }
-.badge path {
-  fill: #ffd95a;
-  stroke: #f2b632;
-  stroke-width: 1.6;
+.tick circle { fill: #74c24e; stroke: #fff; stroke-width: 7; }
+.tick path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 12;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* ---------- the round buttons: home and play again ---------- */
+/* ---------- the round buttons ---------- */
 
 .round {
   position: fixed;
@@ -377,24 +381,54 @@ body {
 }
 .round:active { translate: 0 4px; }
 
-#home {
+#home, #back {
   left: max(2.5vmin, env(safe-area-inset-left));
-  top: max(2.5vmin, env(safe-area-inset-top));
-  width: clamp(48px, 13vmin, 84px);
+  width: var(--button);
   background: rgba(255, 255, 255, .85);
   color: #5b6b7a;
   box-shadow: 0 4px 0 rgba(0, 0, 0, .12);
 }
+#home { top: max(2.5vmin, env(safe-area-inset-top)); }
+#back { top: calc(max(2.5vmin, env(safe-area-inset-top)) + var(--button) + 3vmin); }
 
-#again {
-  left: 50%;
-  top: max(5vmin, env(safe-area-inset-top));
-  width: clamp(110px, 24vmin, 190px);
-  margin-left: calc(clamp(110px, 24vmin, 190px) / -2);
-  background: #ff9f43;
-  box-shadow: 0 10px 0 #d97a1f, 0 20px 30px rgba(0, 0, 0, .18);
-  animation: pulse 1.8s ease-in-out infinite;
+/* After a game: again, the list, or the next one. */
+#ending {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: max(6vmin, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6vmin;
+  pointer-events: none;
 }
+#ending .round {
+  position: relative;
+  width: clamp(84px, 24vmin, 170px);
+  pointer-events: auto;
+}
+#again { background: #ff9f43; box-shadow: 0 8px 0 #d97a1f, 0 16px 26px rgba(0, 0, 0, .18); }
+#list { background: #4f9fd0; box-shadow: 0 8px 0 #2f6f9c, 0 16px 26px rgba(0, 0, 0, .18); }
+#next { background: #74c24e; box-shadow: 0 8px 0 #4a9330, 0 16px 26px rgba(0, 0, 0, .18); }
+/* The one that starts by itself: a ring around it fills up while it waits. */
+.round.itself { animation: pulse 1.8s ease-in-out infinite; }
+.round.itself::after {
+  content: "";
+  position: absolute;
+  inset: -2.6vmin;
+  border-radius: 50%;
+  background: conic-gradient(#fff var(--filled), rgba(255, 255, 255, .35) 0);
+  mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  -webkit-mask: radial-gradient(closest-side, transparent 86%, #000 87%);
+  animation: fill-up var(--wait) linear forwards;
+}
+@property --filled {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes fill-up { to { --filled: 100%; } }
 @keyframes pulse {
   0%, 100% { scale: 1; }
   50% { scale: 1.06; }

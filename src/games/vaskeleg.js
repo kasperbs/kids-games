@@ -3,7 +3,7 @@
 // soap bubbles to pop on the middle level, and foam to rinse off with a shower
 // on the hard level.
 
-import { animals, washing } from '../data.js';
+import { washing } from '../data.js';
 import { animalArt, bathroom, bubble, dirtSpots, foam, mud, shower, sponge, towel, waterDrop, SIZE } from '../art.js';
 import { goHome, makeDragger, scenePoint } from '../drag.js';
 import { splash } from '../effects.js';
@@ -47,9 +47,13 @@ export default {
     `<g transform="translate(320 285) rotate(-14) scale(.72)">${sponge()}</g>` +
     `<g transform="translate(70 320) scale(36)">${bubble()}</g><g transform="translate(345 90) scale(50)">${bubble()}</g></svg>`,
 
+  choices: washing.choices,
+  picture: ({ animal, small }) =>
+    `<svg viewBox="-210 -170 582 394"><rect x="-210" y="-170" width="582" height="394" fill="#bfe3f2"/><g transform="translate(20 20)">${animalArt[animal]()}` +
+    `${dirtSpots(animal, small).map((spot) => placed(spot, mud(spot))).join('')}</g><g transform="translate(230 110) rotate(-14) scale(.8)">${sponge()}</g></svg>`,
+
   play(s) {
     const { svg } = s;
-    const rounds = washing.levels[s.level];
     svg.innerHTML = bathroom() + `<g class="field"></g><g class="tools"></g>`;
     const field = svg.querySelector('.field');
     const tools = svg.querySelector('.tools');
@@ -143,9 +147,9 @@ export default {
       else if (spot.part && !dirt.some((other) => other.part === spot.part)) prompter.ask(); // on to the next part
     }
 
-    async function wash(id, { small, bubbles, rinse }, ...intro) {
+    async function wash({ animal: id, small, bubbles, rinse }) {
       field.innerHTML = `<g transform="translate(${AT[0]} ${AT[1]}) scale(${BIG})"><g class="animal dealt">${animalArt[id]()}</g></g>`;
-      await remove(small ? 'smallMud' : 'bigMud', dirtSpots(id, small), () => `vask-${dirt[0].part}`, ...intro);
+      await remove(small ? 'smallMud' : 'bigMud', dirtSpots(id, small), () => `vask-${dirt[0].part}`, `beskidt-${id}`);
 
       const all = (many) => dirtSpots(id, many).map(({ x, y }) => ({ x, y }));
       if (bubbles) await remove('bubble', shuffle(all(true)).slice(0, bubbles), () => 'vask-bobler');
@@ -156,11 +160,7 @@ export default {
       replay(field.querySelector('.animal'), 'cheer', ['dealt', 'hint']);
       for (const [x, y] of [[-190, -120], [190, -60], [-150, 260], [170, 280]]) s.sparkle(AT[0] + x, AT[1] + y);
       await s.say(`ren-${id}`);
-      await s.sleep(500);
-      field.classList.add('gone');
-      await s.sleep(450);
-      field.innerHTML = '';
-      field.classList.remove('gone');
+      s.finale('vask-slut');
     }
 
     // Things that need no tool are removed with a finger.
@@ -205,10 +205,8 @@ export default {
     });
 
     (async () => {
-      const deck = shuffle(animals.map((animal) => animal.id));
       await s.sleep(300);
-      for (const [i, round] of rounds.entries()) await wash(deck[i], round, ...(i === 0 ? ['vask-intro'] : []));
-      s.finale('vask-slut');
+      wash(s.choice);
     })();
   },
 };

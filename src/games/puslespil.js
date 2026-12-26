@@ -1,7 +1,7 @@
 // Puslespil (jigsaw): a picture of an animal is cut into square pieces that
 // are dragged back into place.
 
-import { animals, puzzle } from '../data.js';
+import { puzzle } from '../data.js';
 import { picture, room, PICTURE } from '../art.js';
 import { goHome, makeDragger, moveTo } from '../drag.js';
 import { chime, tick } from '../sound.js';
@@ -18,23 +18,28 @@ export default {
     `<svg viewBox="0 0 ${PICTURE} ${PICTURE}">${picture('hund')}` +
     `<path d="M${PICTURE / 2} 0 V${PICTURE} M0 ${PICTURE / 2} H${PICTURE}" stroke="#fff" stroke-width="16"/></svg>`,
 
+  choices: puzzle.choices,
+  picture({ animal, cut: [cols, rows] }) {
+    const lines = [...Array.from({ length: cols - 1 }, (_, i) => `M${((i + 1) * PICTURE) / cols} 0 V${PICTURE}`),
+      ...Array.from({ length: rows - 1 }, (_, i) => `M0 ${((i + 1) * PICTURE) / rows} H${PICTURE}`)];
+    return `<svg viewBox="-180 -30 1063 720"><rect x="-180" y="-30" width="1063" height="720" fill="#e9e2f5"/><g transform="translate(22 0)">${picture(animal)}` +
+      `<path d="${lines.join(' ')}" stroke="#fff" stroke-width="12"/></g></svg>`;
+  },
+
   play(s) {
     const { svg } = s;
-    const rounds = puzzle.levels[s.level];
+    const { animal, cut: [cols, rows] } = s.choice;
     svg.innerHTML = room('#e9e2f5', '#d8cdee', 700) + `<defs></defs><g class="board"></g><g class="pieces"></g>`;
     const cuts = svg.querySelector('defs');
     const board = svg.querySelector('.board');
     const tray = svg.querySelector('.pieces');
 
-    let deck;          // one animal per round
-    let round = 0;
     let parts;         // the pieces: things for the dragger, with their goal in the picture
     let size;          // a piece's width and height
     let left;          // pieces not yet in place
 
-    function startRound() {
-      const [cols, rows] = rounds[round];
-      const image = picture(deck[round]);
+    function start() {
+      const image = picture(animal);
       size = [PICTURE / cols, PICTURE / rows];
       const [w, h] = size;
       const cells = Array.from({ length: cols * rows }, (_, i) => [(i % cols) * w, Math.floor(i / cols) * h]);
@@ -74,18 +79,9 @@ export default {
     async function finished() {
       s.sparkle(BOARD[0] + PICTURE / 2, BOARD[1] + PICTURE / 2);
       chime();
-      await s.say(s.praise(), `saml-${deck[round]}`);
-      await s.sleep(700);
-      board.classList.add('gone');
-      tray.classList.add('gone');
-      await s.sleep(450);
-      board.innerHTML = tray.innerHTML = '';
-      board.classList.remove('gone');
-      tray.classList.remove('gone');
-      round++;
-      if (round === rounds.length) return s.finale('pus-slut');
-      await s.say('pus-nyt');
-      startRound();
+      await s.say(s.praise(), `saml-${animal}`);
+      await s.sleep(500);
+      s.finale('pus-slut');
     }
 
     makeDragger(s, {
@@ -112,8 +108,7 @@ export default {
     });
 
     (async () => {
-      deck = shuffle(animals.map((animal) => animal.id));
-      startRound();
+      start();
       await s.sleep(300);
       s.say('pus-intro');
     })();

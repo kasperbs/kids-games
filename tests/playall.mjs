@@ -3,14 +3,14 @@
 // Chrome, and the site being served (see README.md).
 //
 //   node tests/playall.mjs [size] [name for the screenshots] [game numbers]
-//   node tests/playall.mjs                    every game, phone size, middle level
+//   node tests/playall.mjs                    the first choice of every game, phone size, easy level
 //   node tests/playall.mjs 844x390 phone 0,2  only the first and the third game
 //
 // It ends with PASSED or FAILED, and with an error code when it failed.
 // Game numbers follow the order of the menu, from 0. Settings by environment:
-//   LEVEL=0|1|2   which star level to play (default 1, the middle one)
-//   AGAIN=1       also press play-again after the ending
-//   SITE=<url>    play another address than the local one
+//   LEVEL=0|1          which level to play: easy or hard (default 0)
+//   CHOICES=0,2|all    which short games in the list to play (default 0, the first)
+//   SITE=<url>         play another address than the local one
 //
 // Each game has a driver below. A driver may read the page to know the right
 // answer; it must only act through taps and drags.
@@ -59,6 +59,7 @@ const drag = async (x0, y0, x1, y1) => {
   }
   await mouse('mouseReleased', x1, y1);
 };
+const LEVEL = Number(process.env.LEVEL || 0);
 const finaleUp = () => evaluate(`!!document.querySelector('.finale')`);
 
 // ---------- gemmeleg ----------
@@ -236,7 +237,7 @@ async function answer(tag, name, rightKey, state) {
   if (!state.wrongTested) {
     const wrong = cards.find((c) => c.key !== String(rightKey));
     await click(wrong.x, wrong.y); await sleep(600);
-    log.push(`  wrong card: question stays=${(await choices()).length === cards.length}`);
+    log.push(`  wrong basket: question stays=${(await choices()).length === cards.length}`);
     state.wrongTested = true;
     await sleep(2500);
   }
@@ -248,23 +249,22 @@ async function answer(tag, name, rightKey, state) {
 }
 
 // ---------- giv dyrene mad ----------
-async function givmad(tag) {
+async function givmad(tag, { eaters: wantedEaters, spare, question }, first) {
   const state = () => evaluate(`(() => {
     const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
     return {
       round: document.querySelector('.field.gone') ? [] : [...document.querySelectorAll('.guest')].map((g) => ({
         ...mid(g.querySelector('.animal')), fed: g.querySelectorAll('.bowl path').length > 1,
         wiggling: !!g.querySelector('.animal.wiggle') })),
-      apples: [...document.querySelectorAll('.mover')].filter((a) => !a.querySelector('.eaten')).map((a) => ({ i: a.dataset.apple, ...mid(a.querySelector('circle')) })),
+      apples: [...document.querySelectorAll('.mover')].filter((a) => !a.querySelector('.eaten')).map((a) => ({ i: a.dataset.piece, ...mid(a.querySelector('circle')) })),
       digit: /[0-9]/.test(document.body.innerText + document.getElementById('scene').textContent) };
   })()`);
-  const level = Number(process.env.LEVEL || 1);
   const answers = {};
   let missTested = false, secondTested = false, tapTested = false, digitSeen = false, rounds = 0, started = false;
   const deadline = Date.now() + 300000;
 
   // Without a touch the reminder comes three times and then stays quiet; a touch brings it back.
-  if (level === 0) {
+  if (LEVEL === 0 && first) {
     await evaluate(`(() => {
       window.reminders = 0;
       new MutationObserver((changes) => {
@@ -290,7 +290,7 @@ async function givmad(tag) {
     if ((await choices()).length) {
       await sleep(900);
       await answer(tag, `basket for ${eaters} animals`, eaters, answers);
-      for (let i = 0; i < 60 && (await choices()).length; i++) await sleep(400);
+      for (let i = 0; i < 40 && !(await finaleUp()); i++) await sleep(200);
       continue;
     }
     if (!hungry.length || !st.apples.length) { await sleep(300); continue; }
@@ -302,7 +302,7 @@ async function givmad(tag) {
       await sleep(1000);
       await shot(`${tag}-${rounds}-hungry`);
       log.push(`  round ${rounds}: ${eaters} animals, ${st.apples.length} apples`);
-      if (level === 0 && st.apples.length !== eaters) log.push('  !! one star should have exactly one apple for each animal');
+      if (eaters !== wantedEaters || st.apples.length !== eaters + spare) log.push(`  !! expected ${wantedEaters} animals and ${wantedEaters + spare} pieces of food`);
     }
     const [one] = (await state()).apples;
     if (!missTested) {
@@ -336,7 +336,7 @@ async function givmad(tag) {
     if (hungry.length === 1) await shot(`${tag}-${rounds}-fed`);
   }
   digitSeen ||= (await state()).digit;
-  log.push(`  three rounds played=${rounds === 3}, baskets asked about=${level === 2 ? !!answers.wrongTested : 'only on three stars'}`);
+  log.push(`  one round played=${rounds === 1}, the question about baskets came ${answers.wrongTested ? 'too' : 'not'}, as planned=${!!answers.wrongTested === !!question}`);
   log.push(`  no digit on screen=${!digitSeen}`);
 }
 
@@ -354,7 +354,6 @@ async function vaskeleg(tag) {
   const scrub = async (x, y, times) => { for (let i = 0; i < times; i++) await move(x + (i % 2 ? -25 : 25), y); };
   const earless = await evaluate(`import('/src/art.js').then((art) => !art.dirtSpots('fro', true).concat(art.dirtSpots('fro', false)).some((spot) => spot.part === 'oerer'))`);
   log.push(`  the frog is never asked to wash its ears=${earless}`);
-  const level = Number(process.env.LEVEL || 1);
   const tools = { bigMud: 'sponge', smallMud: 'sponge', foam: 'shower', water: 'towel' };
   const tested = {};
   const kinds = [];
@@ -409,17 +408,12 @@ async function vaskeleg(tag) {
     await mouse('mouseReleased', x, y);
     if (left) log.push(`  !! the ${st.tool.name} left ${left} of ${count} ${kind}`);
   }
-  const expected = [
-    ['6 bigMud', '6 water'],
-    ['6 bigMud', '8 bubble', '6 water'],
-    ['10 smallMud', '10 foam', '6 water'],
-  ][level];
-  const animalsWashed = [2, 2, 3][level];
-  log.push(`  washed: ${kinds.join(', ')}: as planned=${kinds.join() === Array(animalsWashed).fill(expected).flat().join()}`);
+  const expected = [['6 bigMud', '8 bubble', '6 water'], ['10 smallMud', '10 foam', '6 water']][LEVEL];
+  log.push(`  washed: ${kinds.join(', ')}: as planned=${kinds.join() === expected.join()}`);
 }
 
 // ---------- påklædning ----------
-async function paaklaedning(tag) {
+async function paaklaedning(tag, choice) {
   const state = () => evaluate(`import('/src/data.js').then(({ dressing }) => {
     const field = document.querySelector('.field:not(.gone)');
     const guest = field?.querySelector('.guest:not(.leaving) .animal');
@@ -431,7 +425,6 @@ async function paaklaedning(tag) {
       shelf: [...field.querySelectorAll('.mover')].map((m) => ({ id: m.dataset.piece, ...mid(m.querySelector('.pad')),
         fits: dressing.clothes.find((c) => c.id === m.dataset.piece).weather === weather })) };
   })`);
-  const level = Number(process.env.LEVEL || 1);
   const seen = [];
   const tested = {};
   const deadline = Date.now() + 240000;
@@ -443,7 +436,7 @@ async function paaklaedning(tag) {
       await sleep(1600);
       st = await state();
       await shot(`${tag}-${st.weather}`);
-      const expected = [3, 5, 9][level];
+      const expected = 3 + choice.wrong;
       if (st.shelf.length !== expected) log.push(`  !! ${st.shelf.length} pieces on the shelf, expected ${expected}`);
       const outside = st.shelf.filter((p) => p.x < 0 || p.x > W || p.y < 0 || p.y > H);
       if (outside.length) log.push(`  !! outside the screen: ${outside.map((p) => p.id)}`);
@@ -474,11 +467,11 @@ async function paaklaedning(tag) {
     if (worn === 3) await shot(`${tag}-${st.weather}-dressed`);
     await sleep(500);
   }
-  log.push(`  dressed for ${seen.join(', ')}: all three kinds of weather=${seen.length === 3}`);
+  log.push(`  dressed for ${seen.join(', ')}, as chosen=${seen.join() === choice.weather}`);
 }
 
 // ---------- hvad spiser dyrene ----------
-async function livret(tag) {
+async function livret(tag, { animals: hungry, kinds }) {
   const state = () => evaluate(`import('/src/data.js').then(({ favourites }) => {
     const field = document.querySelector('.field:not(.gone)');
     const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
@@ -486,8 +479,7 @@ async function livret(tag) {
              food: [...field?.querySelectorAll('.mover') ?? []].filter((m) => !m.querySelector('.eaten')).map((m) => ({
                id: m.dataset.food, eater: favourites.food.find((f) => f.id === m.dataset.food).eater, ...mid(m.querySelector('circle')) })) };
   })`);
-  const level = Number(process.env.LEVEL || 1);
-  const [eaters, kinds] = [[1, 2], [1, 4], [3, 6]][level];
+  const eaters = hungry.length;
   const fed = [];
   let round = '', missTested = false, wrongTested = false, byTap = false;
   const deadline = Date.now() + 240000;
@@ -526,20 +518,18 @@ async function livret(tag) {
     byTap = !byTap;
     await sleep(700);
   }
-  log.push(`  fed ${fed.join(', ')}: all six animals=${fed.length === 6}`);
+  log.push(`  fed ${fed.join(', ')}: everyone who was chosen=${[...fed].sort().join() === [...hungry].sort().join()}`);
 }
 
 // ---------- ryd op ----------
-async function rydop(tag) {
+async function rydop(tag, { sort, boxes: wanted, toys: toyCount }) {
   const state = () => evaluate(`(() => {
     const field = document.querySelector('.field:not(.gone)');
     const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
     return { boxes: [...field?.querySelectorAll('.toybox') ?? []].map((b) => ({ id: b.dataset.box, holds: b.querySelectorAll('.inside > g').length, ...mid(b) })),
              toys: [...field?.querySelectorAll('.mover') ?? []].map((m, i) => ({ i, colour: m.dataset.colour, kind: m.dataset.kind, at: m.style.transform, ...mid(m.querySelector('circle')) })) };
   })()`);
-  const level = Number(process.env.LEVEL || 1);
-  const sort = level === 2 ? 'kind' : 'colour';
-  const [boxCount, toyCount] = [[2, 6], [3, 9], [4, 8]][level];
+  const boxCount = wanted.length;
   let rounds = 0, tested = false;
   const deadline = Date.now() + 240000;
   while (Date.now() < deadline && !(await finaleUp())) {
@@ -577,17 +567,13 @@ async function rydop(tag) {
     if (!landed()) log.push(`  !! ${toy.colour} ${toy.kind} did not land in ${box.id}`);
     if (now.toys.length === 0) await shot(`${tag}-${rounds}-tidy`);
   }
-  log.push(`  two rooms tidied=${rounds === 2}`);
+  log.push(`  the room is tidy=${rounds === 1}`);
 }
 
 // ---------- farvelæg ----------
-// The harness opens the first picture of the level. The others are opened here,
-// and the ending is played on the last one.
-const PER_LEVEL = 4;
 const FINGER = 11; // every part has room for a circle with this radius, in points on a phone
 
-async function farvelaeg(tag, tile) {
-  const level = Number(process.env.LEVEL || 1);
+async function farvelaeg(tag, { motif: id }) {
   // For every part the point with the most room around it.
   const parts = () => evaluate(`[...document.querySelectorAll('#scene .part')].map((p, i) => {
     const r = p.getBoundingClientRect(), mine = (x, y) => document.elementFromPoint(x, y)?.closest('.part') === p;
@@ -603,35 +589,24 @@ async function farvelaeg(tag, tile) {
   const colourOf = (i) => evaluate(`document.querySelectorAll('#scene .part')[${i}].dataset.colour ?? null`);
   const middle = (selector) => evaluate(`(() => { const e = document.querySelector('${selector}'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
 
-  for (let n = 0; n < PER_LEVEL; n++) {
-    const index = level * PER_LEVEL + n;
-    if (n > 0) {
-      await click(...await middle('#home')); await sleep(300);
-      await click(...tile); await sleep(400);
-      await click(...await middle(`#levels button[data-level="${index}"]`));
-    }
-    const { id, stars } = await evaluate(`import('/src/data.js').then(({ colouring }) => colouring[${index}])`);
-    await sleep(1200);
-    const list = await parts();
-    const pots = await evaluate(`[...document.querySelectorAll('.pot')].map((p) => { const r = p.getBoundingClientRect(); return { id: p.dataset.colour, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
-    const [low, high] = [[10, 15], [18, 25], [28, 99]][level];
-    log.push(`  ${id}: ${list.length} parts, right for ${stars} stars=${stars === level + 1 && list.length >= low && list.length <= high}`);
-    const small = list.filter((p) => p.room < FINGER);
-    if (small.length) log.push(`  !! too small for a finger in ${id}: ${small.map((p) => `${p.name} ${p.room}`)}`);
-    if (n === 0) {
-      log.push(`  no finished button on an empty picture=${!(await middle('.done'))}`);
-      await click(...list[0].at); await sleep(150);
-      log.push(`  a tap before any colour is picked fills with the first one=${(await colourOf(0)) === pots[0].id}`);
-    }
-    for (const [k, part] of list.entries()) {
-      const pot = pots[(k * 3 + 1) % pots.length];
-      await click(pot.x, pot.y); await sleep(30);
-      await click(...part.at); await sleep(30);
-      if ((await colourOf(k)) !== pot.id) log.push(`  !! ${part.name} in ${id} was not filled with ${pot.id}`);
-    }
-    await sleep(500);
-    await shot(`${tag}-${id}`);
+  await sleep(1200);
+  const list = await parts();
+  const pots = await evaluate(`[...document.querySelectorAll('.pot')].map((p) => { const r = p.getBoundingClientRect(); return { id: p.dataset.colour, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })`);
+  const [low, high] = [[10, 25], [28, 99]][LEVEL];
+  log.push(`  ${id}: ${list.length} parts, right for the level=${list.length >= low && list.length <= high}`);
+  const small = list.filter((p) => p.room < FINGER);
+  if (small.length) log.push(`  !! too small for a finger in ${id}: ${small.map((p) => `${p.name} ${p.room}`)}`);
+  log.push(`  no finished button on an empty picture=${!(await middle('.done'))}`);
+  await click(...list[0].at); await sleep(150);
+  log.push(`  a tap before any colour is picked fills with the first one=${(await colourOf(0)) === pots[0].id}`);
+  for (const [k, part] of list.entries()) {
+    const pot = pots[(k * 3 + 1) % pots.length];
+    await click(pot.x, pot.y); await sleep(30);
+    await click(...part.at); await sleep(30);
+    if ((await colourOf(k)) !== pot.id) log.push(`  !! ${part.name} in ${id} was not filled with ${pot.id}`);
   }
+  await sleep(500);
+  await shot(`${tag}-${id}`);
   await sleep(1000);
   log.push(`  a full picture does not end by itself=${!(await finaleUp()) && !!(await middle('.done'))}`);
   await click(...await middle('.done'));
@@ -649,10 +624,10 @@ async function cykeltur(tag) {
     return { rider: mid(rider), apples: rider.querySelectorAll('.basket-apples > g').length,
       things: [...document.querySelectorAll('.thing')].map((t) => ({ type: t.dataset.type, met: t.classList.contains('met'), ...mid(t) })) };
   })()`);
-  const level = Number(process.env.LEVEL || 1);
-  const { seconds, lanes } = await evaluate(`import('/src/data.js').then(({ biking }) => ({ seconds: biking.seconds, lanes: biking.levels[${level}][0].lanes }))`);
+  const seconds = await evaluate(`import('/src/data.js').then(({ biking }) => biking.seconds)`);
+  const lanes = 3;
   // Where to put a finger for each lane.
-  const laneY = { 2: [520, 740], 3: [460, 610, 760] }[lanes].map((y) => (y * H) / 920);
+  const laneY = [460, 610, 760].map((y) => (y * H) / 920);
   const start = Date.now();
   const deadline = start + 240000;
   let st = null, last = null, shots = 0, down = false;
@@ -662,8 +637,8 @@ async function cykeltur(tag) {
     last = st;
     const elapsed = (Date.now() - start) / 1000;
     if (elapsed > 10 + shots * 14 && shots < 4) { shots++; await shot(`${tag}-${shots}`); }
-    // One star is ridden without touching the screen at all.
-    if (level > 0) {
+    // The hard level is ridden without touching the screen at all.
+    if (LEVEL === 0) {
       const ahead = st.things.filter((t) => t.x > st.rider.x - 40 && t.x < st.rider.x + W * 0.36).sort((a, b) => a.x - b.x);
       const [next] = ahead;
       if (next) {
@@ -680,14 +655,20 @@ async function cykeltur(tag) {
   const took = (Date.now() - start) / 1000;
   // A hedgehog gets out of the way by itself when the bike comes near.
   const met = last.things.filter((t) => t.met && t.type !== 'hedgehog').map((t) => t.type);
-  if (level === 0) log.push(`  nobody touched the screen: got home=${await finaleUp()}, after riding into ${met.length} things`);
+  if (LEVEL === 1) log.push(`  nobody touched the screen: got home=${await finaleUp()}, after riding into ${met.length} things`);
   else log.push(`  steered around everything=${met.length === 0}${met.length ? ` (${met})` : ''}, apples in the basket: ${last.apples}, more than five=${last.apples > 5}`);
   log.push(`  the ride took ${took.toFixed(1)} s, planned ${seconds}: close=${Math.abs(took - seconds) < 6}`);
 }
 
 
-// One driver per game, in the order of the menu.
-const drivers = [['gemmeleg', gemmeleg], ['vendespil', vendespil], ['skyggespil', skyggespil], ['puslespil', puslespil], ['givmad', givmad], ['vaskeleg', vaskeleg], ['paaklaedning', paaklaedning], ['livret', livret], ['rydop', rydop], ['farvelaeg', farvelaeg], ['cykeltur', cykeltur]];
+// One driver per game, in the order of the menu, with the name its settings have in src/data.js.
+// A driver gets the name for its screenshots, what was picked in the list, and
+// whether it is the first one that is played.
+const drivers = [
+  ['gemmeleg', gemmeleg, 'hideSeek'], ['vendespil', vendespil, 'memory'], ['skyggespil', skyggespil, 'shadows'], ['puslespil', puslespil, 'puzzle'],
+  ['givmad', givmad, 'feeding'], ['vaskeleg', vaskeleg, 'washing'], ['paaklaedning', paaklaedning, 'dressing'], ['livret', livret, 'favourites'],
+  ['rydop', rydop, 'tidying'], ['farvelaeg', farvelaeg, 'colouring'], ['cykeltur', cykeltur, 'biking'],
+];
 // Which games to play: the numbers given, or all of them.
 const WHICH = process.argv[4] ? process.argv[4].split(',').map(Number) : drivers.map((_, i) => i);
 
@@ -723,35 +704,59 @@ try {
   const tileCount = await tilesShown();
   if (tileCount !== drivers.length) log.push(`!! the menu has ${tileCount} games but there are ${drivers.length} drivers`);
 
+  const buttons = (selector) => evaluate(`[...document.querySelectorAll('${selector}')].filter((b) => b.offsetParent !== null || getComputedStyle(b).position === 'fixed' && !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
+  const press = async (selector, i = 0) => { await click(...(await buttons(selector))[i]); await sleep(450); };
+  const shown = () => evaluate(`['menu', 'levels', 'choices', 'ending', 'home', 'back', 'next'].filter((id) => !document.getElementById(id).hidden).join()`);
+
   for (const n of WHICH) {
-    const [name, play] = drivers[n];
+    const [name, play, settings] = drivers[n];
+    const list = await evaluate(`import('/src/data.js').then((data) => data['${settings}'].choices[${LEVEL}])`);
+    const picks = process.env.CHOICES === 'all' ? list.map((_, i) => i) : (process.env.CHOICES || '0').split(',').map(Number).filter((i) => i < list.length);
     log.push(`${name}:`);
-    const tiles = await evaluate(`[...document.querySelectorAll('#menu .tile')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
-    await click(...tiles[n]);
-    await sleep(500);
-    if (n === WHICH[0]) await shot('stars');
-    if (name === 'farvelaeg') await shot(`${name}-choose`);
-    const stars = await evaluate(`[...document.querySelectorAll('#levels button')].map((t) => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })`);
-    // A game with its own pictures has a row of them for each level.
-    await click(...stars[Number(process.env.LEVEL || 1) * (stars.length / 3)]);
-    await sleep(600);
-    await play(name, tiles[n]);
-    const ended = await finaleUp();
-    await sleep(1500);
-    await shot(`${name}-finale`);
-    let again = false;
-    for (let i = 0; i < 24 && !again; i++) { await sleep(500); again = await evaluate(`!document.getElementById('again').hidden`); }
-    log.push(`  ending reached: ${ended}; play-again button shown: ${again}`);
-    if (process.env.AGAIN) {
-      const btn = await evaluate(`(() => { const r = document.getElementById('again').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-      await click(...btn);
-      await sleep(7000);
-      log.push(`  play again: new game started=${await evaluate(`!document.querySelector('.finale') && document.getElementById('menu').hidden && document.getElementById('again').hidden && document.querySelectorAll('.shade, .card, .spot, .guest, .dirt, .mover, .part, .rider').length > 0`)}`);
+    await press('#menu .tile', n);
+    if (n === WHICH[0]) await shot('levels');
+    await press('#levels .level', LEVEL);
+    await sleep(300);
+    await shot(`${name}-list`);
+    const places = await buttons('#choices .pick');
+    const reachable = await evaluate(`[...document.querySelectorAll('.pick')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.pick') === b; })`);
+    log.push(`  the list has all ${list.length}=${places.length === list.length}, all can be picked=${reachable}`);
+
+    for (const [turn, c] of picks.entries()) {
+      log.push(`  -- ${list[c].name}`);
+      await press('#choices .pick', c);
+      await sleep(150);
+      await play(`${name}-${c}`, list[c], turn === 0);
+      const ended = await finaleUp();
+      if (turn === 0) { await sleep(900); await shot(`${name}-finale`); }
+      let offered = '';
+      for (let i = 0; i < 60 && !offered.includes('ending'); i++) { await sleep(150); offered = await shown(); }
+      const last = c === list.length - 1;
+      log.push(`  ending reached: ${ended}; choices after it as planned=${offered === `ending,home,back${last ? '' : ',next'}`}`);
+      if (turn === 0) await shot(`${name}-ending`);
+      if (turn === 0 && picks.length > 1) {
+        // The same again, and back to the list from the middle of it.
+        await press('#again');
+        await sleep(2500);
+        log.push(`  again: the game starts=${(await shown()) === 'home,back' || (await shown()) === 'home,back,next'}`);
+        await press('#back');
+      } else if (turn === 0 || last) {
+        // Nothing is picked: after five seconds the next one starts, or the list comes after the last.
+        await sleep(3500);
+        const waited = (await shown()).startsWith('ending');
+        await sleep(2500);
+        const now = await shown();
+        log.push(`  nothing picked: waits=${waited}, then ${last ? 'the list comes' : 'the next one starts'}=${last ? now.startsWith('choices') : !/ending|choices|menu/.test(now)}`);
+        if (!last) await press('#back');
+      } else await press('#list');
+      const ticks = await evaluate(`[...document.querySelectorAll('.pick')].map((b, i) => b.querySelector('.tick') ? i : null).filter((i) => i !== null).join()`);
+      log.push(`  back in the list=${(await shown()).startsWith('choices,home,back')}, ticks on what is finished=${ticks === picks.slice(0, turn + 1).sort((x, y) => x - y).join()}`);
     }
-    const home = await evaluate(`(() => { const r = document.getElementById('home').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-    await click(...home);
-    await sleep(500);
-    log.push(`  home button: back at the menu=${await evaluate(`!document.getElementById('menu').hidden && document.getElementById('again').hidden`)}`);
+    await shot(`${name}-list-after`);
+    await press('#back');
+    log.push(`  back button: at the levels=${(await shown()).startsWith('levels,home')}`);
+    await press('#home');
+    log.push(`  home button: at the menu=${(await shown()).startsWith('menu')}`);
   }
   console.log(log.join('\n'));
   const unique = [...new Set(problems)];

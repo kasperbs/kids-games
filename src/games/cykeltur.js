@@ -2,8 +2,8 @@
 // steers it between the lanes with a finger. Puddles and stones only make it
 // wobble, and apples are collected in the basket.
 
-import { animals, biking } from '../data.js';
-import { apple, animalArt, bikeBack, bikeFront, bikeWheel, bush, countryside, hedgehog, house, puddle, roadside, stone, tree, SIZE } from '../art.js';
+import { biking } from '../data.js';
+import { animalArt, bikeBack, bikeFront, bikeWheel, bush, countryside, foodArt, hedgehog, house, puddle, roadside, stone, tree, SIZE } from '../art.js';
 import { scenePoint } from '../drag.js';
 import { splash } from '../effects.js';
 import { makePrompter } from '../prompter.js';
@@ -11,7 +11,7 @@ import { bop, chime, crunch } from '../sound.js';
 import { replay } from '../util.js';
 
 const RIDER_X = 470;                       // the bike stays here and the world moves past it
-const LANES = { 2: [580, 800], 3: [520, 670, 820] }; // where the wheels touch the ground in each lane
+const lanes = [520, 670, 820];             // where the wheels touch the ground in each lane
 const WHEEL = 50;                          // the radius of a wheel
 const WHEELS = [-98, 98];
 const FIRST = 7;                           // seconds before the first thing on the path
@@ -25,34 +25,40 @@ const THINGS = {
   puddle: { draw: puddle, half: 105 },
   stone: { draw: stone, half: 60 },
   hedgehog: { draw: hedgehog, half: 230 }, // it sees the bike coming and leaps aside
-  apple: { draw: () => `<g transform="translate(0 -50) scale(.85)">${apple()}</g>`, half: 60 },
+  apple: { draw: () => `<g transform="translate(0 -50) scale(.85)">${foodArt.aeble()}</g>`, half: 60 },
 };
+
+// An animal on a bike that stands still.
+const onBike = (animal) => WHEELS.map((x) => `<g transform="translate(${x} ${-WHEEL})">${bikeWheel()}</g>`).join('') +
+  `${bikeBack()}<g transform="translate(-14 -214) scale(.95)">${animalArt[animal]()}</g>${bikeFront()}`;
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export default {
   name: 'Cykeltur',
 
-  tile: () =>
-    `<svg viewBox="0 0 420 420"><rect width="420" height="420" fill="#c9ecff"/><rect y="250" width="420" height="170" fill="#8fd16f"/><rect y="295" width="420" height="95" fill="#ecd9b0"/>` +
-    `<g transform="translate(205 372) scale(.92)">${WHEELS.map((x) => `<g transform="translate(${x} ${-WHEEL})">${bikeWheel()}</g>`).join('')}` +
-    `${bikeBack()}<g transform="translate(-14 -214) scale(.95)">${animalArt.raev()}</g>${bikeFront()}</g></svg>`,
+  tile: () => `<svg viewBox="0 0 420 420"><rect width="420" height="420" fill="#c9ecff"/><rect y="250" width="420" height="170" fill="#8fd16f"/><rect y="295" width="420" height="95" fill="#ecd9b0"/>` +
+    `<g transform="translate(205 372) scale(.92)">${onBike('raev')}</g></svg>`,
+
+  choices: biking.choices,
+  picture: ({ animal }) =>
+    `<svg viewBox="-300 -410 621 420"><rect x="-300" y="-410" width="621" height="420" fill="#c9ecff"/><rect x="-300" y="-110" width="621" height="120" fill="#8fd16f"/><rect x="-300" y="-70" width="621" height="80" fill="#ecd9b0"/>` +
+    `<g transform="translate(-10 -8)">${onBike(animal)}</g></svg>`,
 
   play(s) {
     const { svg } = s;
-    const [{ lanes: laneCount, speed, every, hedgehogs }] = biking.levels[s.level];
-    const lanes = LANES[laneCount];
+    const { animal, speed, every, hedgehogs } = s.choice;
     const length = speed * biking.seconds;
-    const rider = { y: lanes[laneCount - 1], lane: laneCount - 1 };
+    const rider = { y: lanes[2], lane: 2 };
 
     // One thing in the way at a time, so there is always a free lane, and an
     // apple in another lane halfway to the next.
     const things = [];
     for (let time = FIRST, n = 1; time < biking.seconds - LAST; time += every, n++) {
-      const lane = Math.floor(Math.random() * laneCount);
+      const lane = Math.floor(Math.random() * lanes.length);
       const crossing = hedgehogs && n % 4 === 0;
       things.push({ type: crossing ? 'hedgehog' : pick(['puddle', 'puddle', 'stone']), at: speed * time, y: lanes[crossing ? 0 : lane], crossing });
-      things.push({ type: 'apple', at: speed * (time + every / 2), y: lanes[(lane + 1) % laneCount] });
+      things.push({ type: 'apple', at: speed * (time + every / 2), y: lanes[(lane + 1) % lanes.length] });
     }
 
     const farLength = length * FAR + SIZE[0];
@@ -63,7 +69,7 @@ export default {
         `<g class="thing" data-type="${type}" transform="translate(${Math.round(RIDER_X + at)} ${y})"><g class="shake">${THINGS[type].draw()}</g></g>`).join('') +
       `</g><g class="rider"><g class="bike">` +
       WHEELS.map((x) => `<g transform="translate(${x} ${-WHEEL})"><g class="wheel">${bikeWheel()}</g></g>`).join('') +
-      `${bikeBack()}<g transform="translate(-14 -214) scale(.95)"><g class="animal">${animalArt[pick(animals).id]()}</g></g>` +
+      `${bikeBack()}<g transform="translate(-14 -214) scale(.95)"><g class="animal">${animalArt[animal]()}</g></g>` +
       `<g class="basket-apples"></g>${bikeFront()}</g></g>`;
 
     const [far, world, riderEl, bike] = ['.far', '.world', '.rider', '.bike'].map((name) => svg.querySelector(name));
@@ -100,7 +106,7 @@ export default {
         // In rows of three; a full basket stays full.
         if (place < 9) {
           basket.insertAdjacentHTML('afterbegin',
-            `<g transform="translate(${134 + (place % 3) * 26} ${-158 - Math.floor(place / 3) * 20}) scale(.27)">${apple()}</g>`);
+            `<g transform="translate(${134 + (place % 3) * 26} ${-158 - Math.floor(place / 3) * 20}) scale(.27)">${foodArt.aeble()}</g>`);
         }
         s.sparkle(RIDER_X + 160, rider.y - 160, 0.5);
         return;
@@ -111,7 +117,7 @@ export default {
       else if (thing.type === 'stone') replay(thing.el.querySelector('.shake'), 'wobble');
       else {
         // Away from the bike, to the side where there is room.
-        const down = thing.y < (lanes[0] + lanes[laneCount - 1]) / 2;
+        const down = thing.y < (lanes[0] + lanes[2]) / 2;
         const shake = thing.el.querySelector('.shake');
         shake.style.setProperty('--leap', `${down ? 165 : -165}px`);
         shake.classList.add('leap');
@@ -139,7 +145,7 @@ export default {
         if (thing.crossing && !thing.met && ahead < SIZE[0] - RIDER_X && ahead > -RIDER_X) {
           // The hedgehog walks across the path while it can be seen.
           const share = 1 - (ahead + RIDER_X) / SIZE[0];
-          thing.y = lanes[0] + (lanes[laneCount - 1] - lanes[0]) * share;
+          thing.y = lanes[0] + (lanes[2] - lanes[0]) * share;
           thing.el.setAttribute('transform', `translate(${Math.round(RIDER_X + thing.at)} ${Math.round(thing.y)})`);
         }
         if (!thing.met && Math.abs(ahead) < THINGS[thing.type].half && Math.abs(thing.y - rider.y) < TOUCH_Y) meet(thing);
